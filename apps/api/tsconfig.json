@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "rootDir": "./src",
+    "rootDir": ".",
     "outDir": "./dist",
 
     "module": "NodeNext",
@@ -9,8 +9,6 @@
     "types": ["node"],
 
     "sourceMap": true,
-    "declaration": false,
-    "declarationMap": false,
 
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -24,8 +22,5 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": [
-    "src",
-    "prisma.config.ts"
-  ]
+  "include": ["src"]
 }

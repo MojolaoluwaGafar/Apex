@@ -1,10 +1,15 @@
 import "dotenv/config";
 import app from "./app.js";
+import prisma from "./database/prisma.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 
 const startServer = async () => {
   try {
+
+    await prisma.$connect();
+    console.log("PostgreSQL connected");
+    
     app.listen(PORT, () => {
       console.log(`Apex API running on http://localhost:${PORT}`);
     });
