@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { footballApi } from "../api/modules";
 import type { ClubStage, SessionType } from "../api/modules";
 import { errorMessage, useResource } from "../hooks/useResource";
-import { Card, Columns, Empty, EntryRow, ErrorText, Field, FormGrid, Loading, PageHeader, Pill, StatGrid, StatTile, SubmitRow } from "../components/ui";
+import { Card, Columns, Empty, EntryList, EntryRow, ErrorText, Field, FormGrid, Loading, PageHeader, Pill, StatGrid, StatTile, SubmitRow } from "../components/ui";
 import { formatDay, optionalNumber, optionalText, todayInput } from "../utils/format";
 import { colors } from "../styles/tokens";
 
@@ -122,6 +122,7 @@ export function FootballPage() {
               {sessions.isLoading && !sessions.data && <Loading />}
               {sessions.error && <ErrorText>{sessions.error}</ErrorText>}
               {sessions.data?.length === 0 && <Empty>No sessions yet.</Empty>}
+              <EntryList>
               {sessions.data?.map((x) => (
                 <EntryRow
                   key={x.id}
@@ -159,10 +160,12 @@ export function FootballPage() {
                   onDelete={() => remove("session", x.id)}
                 />
               ))}
+              </EntryList>
             </Card>
 
             <Card title="Club & trial progress">
               {progress.data?.length === 0 && <Empty>Track clubs you've contacted, trials and offers here.</Empty>}
+              <EntryList>
               {progress.data?.map((p) => (
                 <EntryRow
                   key={p.id}
@@ -176,6 +179,7 @@ export function FootballPage() {
                   onDelete={() => remove("progress", p.id)}
                 />
               ))}
+              </EntryList>
               <FormGrid onSubmit={handleClubSubmit}>
                 <Field label="Club">
                   <input type="text" required value={club.club} onChange={(e) => setClub({ ...club, club: e.target.value })} />

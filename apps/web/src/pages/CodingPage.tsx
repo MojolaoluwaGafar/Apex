@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { useAuth } from "../context/AuthContext";
 import { codingApi } from "../api/modules";
 import { errorMessage, useResource } from "../hooks/useResource";
-import { Card, Columns, Empty, EntryRow, ErrorText, Field, FormGrid, Loading, PageHeader, StatGrid, StatTile, SubmitRow } from "../components/ui";
+import { Card, Columns, Empty, EntryList, EntryRow, ErrorText, Field, FormGrid, Loading, PageHeader, StatGrid, StatTile, SubmitRow } from "../components/ui";
 import { formatDay, optionalNumber, optionalText, todayInput } from "../utils/format";
 import { colors } from "../styles/tokens";
 import { LearningResources } from "../features/coding/LearningResources";
@@ -76,6 +76,7 @@ export function CodingPage() {
             {sessions.isLoading && !sessions.data && <Loading />}
             {sessions.error && <ErrorText>{sessions.error}</ErrorText>}
             {sessions.data?.length === 0 && <Empty>No coding sessions yet.</Empty>}
+            <EntryList>
             {sessions.data?.map((c) => (
               <EntryRow
                 key={c.id}
@@ -92,6 +93,7 @@ export function CodingPage() {
                 onDelete={() => handleDelete(c.id)}
               />
             ))}
+            </EntryList>
           </Card>
         }
         side={

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { Exercise, ExerciseOverview, Routine, WorkoutWithExercises } from "../../api/workouts";
 import { workoutsApi } from "../../api/workouts";
-import { Card, Empty, EntryRow, ErrorText, Loading, Pill, StatGrid, StatTile } from "../../components/ui";
+import { Card, Empty, EntryList, EntryRow, ErrorText, Loading, Pill, StatGrid, StatTile } from "../../components/ui";
 import { useResource } from "../../hooks/useResource";
 import { formatDay } from "../../utils/format";
 import { EQUIPMENT_LABEL, formatHold, formatRecordValue, formatSet, homeFriendly, MUSCLE_LABEL, RECORD_LABEL, targetText } from "./draft";
@@ -15,6 +15,7 @@ export function WorkoutList({ workouts, onDelete, onOpenExercise }: { workouts: 
   if (workouts.length === 0) return <Empty>No workouts yet. Log one above, or start from a routine in the Library.</Empty>;
   return (
     <>
+      <EntryList>
       {workouts.map((w) => (
         <EntryRow
           key={w.id}
@@ -53,6 +54,7 @@ export function WorkoutList({ workouts, onDelete, onOpenExercise }: { workouts: 
           onDelete={() => onDelete(w.id)}
         />
       ))}
+      </EntryList>
     </>
   );
 }
@@ -236,6 +238,7 @@ function ExerciseDetailView({ exerciseKey }: { exerciseKey: string }) {
       </Card>
 
       <Card title="History">
+        <EntryList>
         {[...d.history].reverse().map((h) => (
           <EntryRow
             key={h.workoutId}
@@ -253,6 +256,7 @@ function ExerciseDetailView({ exerciseKey }: { exerciseKey: string }) {
             detail={h.records.length ? h.records.map((r) => <span key={r} className="pr-badge">PR · {RECORD_LABEL[r]}</span>) : undefined}
           />
         ))}
+        </EntryList>
       </Card>
     </>
   );

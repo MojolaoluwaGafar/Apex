@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { useAuth } from "../context/AuthContext";
 import { runsApi } from "../api/modules";
 import { errorMessage, useResource } from "../hooks/useResource";
-import { Card, Columns, Empty, EntryRow, ErrorText, Field, FormGrid, Loading, PageHeader, StatGrid, StatTile, SubmitRow } from "../components/ui";
+import { Card, Columns, Empty, EntryList, EntryRow, ErrorText, Field, FormGrid, Loading, PageHeader, StatGrid, StatTile, SubmitRow } from "../components/ui";
 import { LiveRun } from "../features/liveRun/LiveRun";
 import { SavedRoute } from "../features/liveRun/SavedRoute";
 import { hasUnfinishedRun, prepareFreshRun } from "../features/liveRun/tracker";
@@ -120,6 +120,7 @@ export function RunningPage() {
             {runs.isLoading && !runs.data && <Loading />}
             {runs.error && <ErrorText>{runs.error}</ErrorText>}
             {runs.data?.length === 0 && <Empty>No runs yet. Log your first one.</Empty>}
+            <EntryList>
             {runs.data?.map((run) => (
               <EntryRow
                 key={run.id}
@@ -153,6 +154,7 @@ export function RunningPage() {
                 onDelete={() => handleDelete(run.id)}
               />
             ))}
+            </EntryList>
           </Card>
         }
         side={

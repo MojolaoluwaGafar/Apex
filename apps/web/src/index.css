@@ -1910,3 +1910,143 @@ h1, h2, h3, .num, .stat-value, .brand, .hero-metric .v, .ring-center .v, .templa
   .aspect-grid > :nth-child(n + 8) { animation-delay: 120ms; }
   .aspect-grid > :nth-child(n + 12) { animation-delay: 180ms; }
 }
+
+/* ═════════════════════════════════════════════════════════════════════
+   Entry deck (2026-11-27): logged entries as folders in a drawer. Cards
+   tuck under the next one so only their tab (title + meta) shows; the
+   open card slides forward and its body pulls out. Cards recede (scale,
+   tint) with distance from the open one. See EntryList in ui.tsx.
+   ═════════════════════════════════════════════════════════════════════ */
+
+:root { --spring: cubic-bezier(0.34, 1.36, 0.5, 1); --deck-overlap: 18px; }
+
+.entry-deck { display: flex; flex-direction: column; padding: 4px 0 6px; perspective: 1400px; }
+
+.deck-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-2) calc(var(--depth) * 14%), var(--surface));
+  box-shadow: 0 -12px 20px -14px rgba(15, 12, 8, 0.5), var(--shadow-sm);
+  transform-origin: 50% 0;
+  transform: scale(calc(1 - var(--depth) * 0.014));
+  transition:
+    transform 0.5s var(--spring),
+    translate 0.35s var(--spring),
+    margin 0.5s var(--spring),
+    box-shadow 0.35s var(--ease),
+    background 0.35s var(--ease),
+    border-color 0.35s var(--ease);
+}
+.deck-card + .deck-card { margin-top: calc(var(--deck-overlap) * -1); }
+
+/* The folder tab: a pillar-coloured lip on each card's top edge. */
+.deck-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 18px;
+  width: 36px;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  background: var(--pillar, var(--accent));
+  opacity: 0.45;
+  transition: width 0.45s var(--spring), opacity 0.3s var(--ease);
+}
+
+.deck-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px calc(13px + var(--deck-overlap)) 18px;
+  cursor: pointer;
+  transition: padding 0.5s var(--spring);
+}
+.deck-card:last-child .deck-head,
+.deck-card:has(+ .deck-card.is-open) .deck-head { padding-bottom: 13px; }
+.deck-head-text { flex: 1; min-width: 0; }
+.deck-card:not(.is-open) .entry-title,
+.deck-card:not(.is-open) .entry-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.deck-toggle {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin: -4px -4px 0 0;
+  border: 0;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+  transition: transform 0.5s var(--spring), background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.deck-toggle svg { width: 16px; height: 16px; }
+.deck-toggle:hover { background: var(--surface-sunken); color: var(--text); }
+.deck-toggle:focus-visible { outline: 2px solid var(--pillar, var(--accent)); outline-offset: 2px; }
+
+/* Peek: a closed card lifts out of the stack on hover. */
+@media (hover: hover) {
+  .deck-card:not(.is-open):hover { translate: 0 -5px; box-shadow: 0 -14px 22px -16px rgba(15, 12, 8, 0.55), var(--shadow-md); }
+  .deck-card:not(.is-open):hover::before { width: 52px; opacity: 0.8; }
+}
+
+/* The drawer body: grid rows 0fr → 1fr animates to the content's height. */
+.deck-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s var(--spring); }
+.deck-body-inner { min-height: 0; overflow: hidden; }
+.deck-body-content {
+  padding: 0 18px 16px;
+  opacity: 0;
+  translate: 0 -8px;
+  transition: opacity 0.25s var(--ease), translate 0.4s var(--spring);
+}
+.deck-body .entry-detail { margin-top: 2px; }
+.deck-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.deck-delete { color: var(--text-3); }
+.deck-delete:hover:not(:disabled) { color: #dc2626; background: color-mix(in srgb, #dc2626 10%, transparent); }
+
+/* Open: forward, full size, clear of its neighbours, body pulled out. */
+.deck-card.is-open {
+  z-index: 2;
+  margin-top: 12px;
+  margin-bottom: 12px;
+  transform: none;
+  background:
+    radial-gradient(320px 140px at 100% 0%, color-mix(in srgb, var(--pillar, var(--accent)) 12%, transparent), transparent 70%),
+    var(--surface);
+  border-color: color-mix(in srgb, var(--pillar, var(--accent)) 38%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pillar, var(--accent)) 10%, transparent), var(--shadow-lg);
+}
+.deck-card.is-open:first-child { margin-top: 0; }
+.deck-card.is-open:last-child { margin-bottom: 0; }
+.deck-card.is-open + .deck-card { margin-top: 0; }
+.deck-card.is-open::before { width: 64px; opacity: 1; }
+.deck-card.is-open .deck-head { padding-bottom: 8px; }
+.deck-card.is-open .deck-toggle { transform: rotate(180deg); color: var(--pillar-text, var(--text)); }
+.deck-card.is-open .deck-body { grid-template-rows: 1fr; }
+.deck-card.is-open .deck-body-content { opacity: 1; translate: none; transition-delay: 0.08s, 0.05s; }
+.deck-card.is-open .deck-head:not(:has(+ .deck-body .deck-body-content)) { padding-bottom: 13px; }
+
+:root[data-theme="dark"] .deck-card { box-shadow: 0 -10px 18px -14px rgba(0, 0, 0, 0.8), var(--shadow-sm); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .deck-card { box-shadow: 0 -10px 18px -14px rgba(0, 0, 0, 0.8), var(--shadow-sm); }
+}
+
+/* Cards deal in from below when a list first appears. */
+@keyframes deck-in {
+  from { opacity: 0; translate: 0 18px; }
+}
+/* Pulling a card out: it tips toward you from the top edge, overshoots, and settles. */
+@keyframes deck-pull {
+  0% { rotate: x -16deg; translate: 0 -10px; }
+  55% { rotate: x 4deg; translate: 0 2px; }
+  100% { rotate: x 0deg; translate: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .deck-card { animation: deck-in 0.55s var(--spring) backwards; animation-delay: calc(var(--i) * 45ms); }
+  .deck-card.is-open { animation: deck-pull 0.7s var(--spring); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck-card, .deck-card::before, .deck-head, .deck-toggle, .deck-body, .deck-body-content { transition: none; }
+}

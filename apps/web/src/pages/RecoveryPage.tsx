@@ -6,7 +6,7 @@ import type { WellnessInput } from "../api/modules";
 import { workoutsApi } from "../api/workouts";
 import type { Routine, WorkoutInput } from "../api/workouts";
 import { errorMessage, useResource } from "../hooks/useResource";
-import { Card, Columns, Empty, EntryRow, ErrorText, Field, FormGrid, Loading, PageHeader, StatGrid, StatTile, SubmitRow } from "../components/ui";
+import { Card, Columns, Empty, EntryList, EntryRow, ErrorText, Field, FormGrid, Loading, PageHeader, StatGrid, StatTile, SubmitRow } from "../components/ui";
 import { formatDay, optionalNumber, optionalText, todayInput } from "../utils/format";
 import { draftFromRoutine, emptyDraft, type WorkoutDraft } from "../features/workouts/draft";
 import { WorkoutLogger } from "../features/workouts/WorkoutLogger";
@@ -180,6 +180,7 @@ export function RecoveryPage() {
                 {wellness.isLoading && !wellness.data && <Loading />}
                 {wellness.error && <ErrorText>{wellness.error}</ErrorText>}
                 {wellness.data?.length === 0 && <Empty>No days logged yet.</Empty>}
+                <EntryList>
                 {wellness.data?.map((w) => (
                   <EntryRow
                     key={w.id}
@@ -197,6 +198,7 @@ export function RecoveryPage() {
                     onDelete={() => remove("wellness", w.id)}
                   />
                 ))}
+                </EntryList>
               </Card>
             </>
           }

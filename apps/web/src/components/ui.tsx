@@ -1,6 +1,7 @@
-import type { CSSProperties, FormEvent, ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useId, useState } from "react";
+import type { CSSProperties, FormEvent, Key, MouseEvent, ReactNode } from "react";
 import { isFixedPage, useCurrentPage } from "./pages";
-import { IconAlert, IconSettings, IconTrash, PageIcon } from "./icons";
+import { IconAlert, IconChevronDown, IconSettings, IconTrash, PageIcon } from "./icons";
 
 // Building blocks shared by every page. Visual styling lives in index.css;
 // the current page's pillar colour comes through the --pillar CSS variable.
@@ -120,27 +121,106 @@ export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone
   return <span className={tone === "accent" ? "pill pill-accent" : "pill"}>{children}</span>;
 }
 
-/** A row in an entry list: title + meta on the left, delete on the right (revealed on hover). */
+/** Set by <EntryList> for each of its rows: whether the row is pulled open, and how deep in the deck it sits. */
+type DeckSlot = { open: boolean; depth: number; index: number; toggle: () => void };
+const DeckContext = createContext<DeckSlot | null>(null);
+
+const INTERACTIVE = "a, button, input, select, textarea, label, summary";
+
+/**
+ * A logged entry: title + meta, with notes and delete in a drawer body. Inside
+ * an <EntryList> it's a card in a stacked deck that slides open when picked;
+ * on its own it renders open, as a plain row.
+ */
 export function EntryRow({ title, meta, detail, onDelete }: { title: ReactNode; meta?: ReactNode; detail?: ReactNode; onDelete?: () => void }) {
-  return (
-    <div className="entry">
-      <div style={{ minWidth: 0 }}>
-        <div className="entry-title">{title}</div>
-        {meta && <div className="entry-meta">{meta}</div>}
-        {detail && <div className="entry-detail">{detail}</div>}
+  const slot = useContext(DeckContext);
+  const bodyId = useId();
+
+  if (!slot) {
+    return (
+      <div className="entry">
+        <div style={{ minWidth: 0 }}>
+          <div className="entry-title">{title}</div>
+          {meta && <div className="entry-meta">{meta}</div>}
+          {detail && <div className="entry-detail">{detail}</div>}
+        </div>
+        {onDelete && (
+          <button type="button" onClick={onDelete} className="icon-btn" aria-label="Delete entry" title="Delete">
+            <IconTrash />
+          </button>
+        )}
       </div>
-      {onDelete && (
-        <button type="button" onClick={onDelete} className="icon-btn" aria-label="Delete entry" title="Delete">
-          <IconTrash />
+    );
+  }
+
+  const { open, depth, index, toggle } = slot;
+  // The whole head toggles, except clicks that land on its own links and buttons (e.g. a run's map pill).
+  const onHeadClick = (e: MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest(INTERACTIVE)) return;
+    toggle();
+  };
+  const hasBody = Boolean(detail) || Boolean(onDelete);
+
+  return (
+    <div className={open ? "deck-card is-open" : "deck-card"} style={{ "--depth": Math.min(depth, 4), "--i": Math.min(index, 10) } as CSSProperties}>
+      <div className="deck-head" onClick={onHeadClick}>
+        <div className="deck-head-text">
+          <div className="entry-title">{title}</div>
+          {meta && <div className="entry-meta">{meta}</div>}
+        </div>
+        <button type="button" className="deck-toggle" onClick={toggle} aria-expanded={open} aria-controls={bodyId} aria-label={open ? "Close entry" : "Open entry"}>
+          <IconChevronDown />
         </button>
-      )}
+      </div>
+      <div className="deck-body" id={bodyId} inert={!open}>
+        <div className="deck-body-inner">
+          {hasBody && (
+            <div className="deck-body-content">
+              {detail && <div className="entry-detail">{detail}</div>}
+              {onDelete && (
+                <div className="deck-actions">
+                  <button type="button" className="btn btn-ghost btn-sm deck-delete" onClick={onDelete}>
+                    <IconTrash /> Delete
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-/** Wraps an entry list so consecutive rows get dividers. */
+/**
+ * Logged entries as a stacked deck: cards tuck under each other like folders
+ * in a drawer, the newest is pulled open, and picking another slides it
+ * forward while the rest close and recede. One open at a time.
+ */
 export function EntryList({ children }: { children: ReactNode }) {
-  return <div style={{ display: "flex", flexDirection: "column" }}>{children}</div>;
+  const items = Children.toArray(children).filter(isValidElement);
+  // undefined = nothing picked yet, so the newest (first) is open; null = all closed.
+  const [picked, setPicked] = useState<Key | null | undefined>(undefined);
+  const openKey = picked === undefined ? items[0]?.key ?? null : picked;
+  const openIndex = items.findIndex((el) => el.key === openKey);
+
+  return (
+    <div className="entry-deck">
+      {items.map((el, i) => (
+        <DeckContext.Provider
+          key={el.key ?? i}
+          value={{
+            open: i === openIndex,
+            index: i,
+            depth: openIndex === -1 ? i : Math.abs(i - openIndex),
+            toggle: () => setPicked(i === openIndex ? null : el.key),
+          }}
+        >
+          {el}
+        </DeckContext.Provider>
+      ))}
+    </div>
+  );
 }
 
 export function Loading() {
