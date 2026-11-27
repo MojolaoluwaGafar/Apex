@@ -3,7 +3,7 @@
 
 import type { Combine, MetricDirection, MetricType, TargetPeriod } from "@prisma/client";
 
-export const BUILTIN_KEYS = ["running", "football", "recovery", "coding", "habits", "finance", "health"] as const;
+export const BUILTIN_KEYS = ["running", "football", "recovery", "coding", "habits", "finance", "health", "jobs"] as const;
 export type BuiltinKey = (typeof BUILTIN_KEYS)[number];
 
 export const BUILTIN_AREAS: Record<BuiltinKey, { name: string; color: string }> = {
@@ -14,6 +14,7 @@ export const BUILTIN_AREAS: Record<BuiltinKey, { name: string; color: string }> 
   habits: { name: "Habits", color: "#d97706" },
   finance: { name: "Finance", color: "#0f766e" },
   health: { name: "Health", color: "#e11d48" },
+  jobs: { name: "Jobs", color: "#4f46e5" },
 };
 
 /** Icon keys the web app knows how to draw for custom areas. */

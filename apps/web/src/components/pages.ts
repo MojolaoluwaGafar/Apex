@@ -10,6 +10,7 @@ export const PAGES = [
   { id: "habits", label: "Habits", short: "Habits" },
   { id: "finance", label: "Finance", short: "Money" },
   { id: "health", label: "Health", short: "Health" },
+  { id: "jobs", label: "Jobs", short: "Jobs" },
   { id: "insights", label: "Insights", short: "Insights" },
 ] as const;
 

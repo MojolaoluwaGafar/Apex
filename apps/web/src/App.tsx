@@ -11,6 +11,7 @@ import { HabitsPage } from "./pages/HabitsPage";
 import { InsightsPage } from "./pages/InsightsPage";
 import { FinancePage } from "./pages/FinancePage";
 import { HealthPage } from "./pages/HealthPage";
+import { JobsPage } from "./pages/JobsPage";
 import { AppLayout } from "./components/AppLayout";
 import { isPageId, type PageId } from "./components/pages";
 import { AreasProvider } from "./context/AreasProvider";
@@ -84,10 +85,11 @@ function AppShell() {
         {page === "running" && <RunningPage />}
         {page === "football" && <FootballPage />}
         {page === "recovery" && <RecoveryPage />}
-        {page === "coding" && <CodingPage />}
+        {page === "coding" && <CodingPage onNavigate={navigate} />}
         {page === "habits" && <HabitsPage />}
         {page === "finance" && <FinancePage />}
         {page === "health" && <HealthPage />}
+        {page === "jobs" && <JobsPage />}
         {page === "insights" && <InsightsPage />}
         {page === "areas" && <ManageAreasPage onNavigate={navigate} />}
         {page === "new-area" && <NewAreaPage onNavigate={navigate} />}

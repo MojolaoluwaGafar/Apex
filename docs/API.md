@@ -32,6 +32,24 @@ Resources marked **CRUD** support:
 | POST | `/auth/login` | `email`, `password` | `{ token, user }` |
 | GET | `/auth/me` | | The user |
 
+## Jobs: `/jobs`
+
+[D22](Decisions.md#d22-jobs-is-its-own-pillar-cross-linked-from-coding--career-2026-11-27), [D23](Decisions.md#d23-jobs-pipeline-stages-are-one-enum-with-a-logged-history-and-the-feed-is-curated-sources-2026-11-27). Stages: `SAVED`, `APPLIED`, `SCREENING`, `INTERVIEWING`, `OFFER`, `ACCEPTED`, `REJECTED`, `WITHDRAWN` (the middle four count as open).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/jobs/summary` | `{ total, open, saved, byStage, interviewsUpcoming, nextInterview: { applicationId, company, role, interviewId, scheduledAt } \| null, offers, followUps, responseRate (0–1 or null) }`. Also used by the dashboard (`today.jobsOpen`, `today.nextInterviewAt`). |
+| GET | `/jobs/listings?focus=ai\|general` | The curated feed: `{ key, name, url, kind: company \| board, focus, tags, blurb }[]`. |
+| GET | `/jobs/applications?stage=&open=true\|false` | Each with `interviews` (with `round`), `contacts`, `stageChanges`, and derived `nextInterview`, `daysInStage`, `needsFollowUp` (10+ days in Applied), `listing`. |
+| GET | `/jobs/applications/:id` | Same shape. |
+| POST | `/jobs/applications` | `company`, `role`, `stage?` (default `APPLIED`), `appliedAt?`, `location?`, `workMode?` (`ONSITE` \| `HYBRID` \| `REMOTE`), `url?` (http/s), `salary?` (text), `listingKey?` (must exist), `notes?`. Starts the timeline. |
+| PATCH | `/jobs/applications/:id` | Any field. A different `stage` adds a timeline entry and sets `appliedAt` the first time it reaches Applied or later; the same stage adds nothing. |
+| DELETE | `/jobs/applications/:id` | Deletes its interviews, contacts and timeline. |
+| POST | `/jobs/applications/:id/interviews` | `scheduledAt`, `kind?` (`PHONE_SCREEN`, `TECHNICAL`, `TAKE_HOME`, `SYSTEM_DESIGN`, `BEHAVIOURAL`, `ONSITE`, `FINAL`, `OTHER`), `durationMin?`, `outcome?` (`PENDING` default, `PASSED`, `FAILED`, `CANCELLED`), `with?`, `notes?`. |
+| PATCH / DELETE | `/jobs/interviews/:id` | |
+| POST | `/jobs/applications/:id/contacts` | `name`, `title?`, `email?`, `phone?`, `link?`, `notes?`. |
+| PATCH / DELETE | `/jobs/contacts/:id` | |
+
 ## Onboarding: `/onboarding`
 
 [D21](Decisions.md#d21-onboarding-picks-life-aspects-and-every-aspect-is-a-built-in-or-a-template-2026-11-27). `/auth/me`, login and register also return `onboardedAt` and `interests`.

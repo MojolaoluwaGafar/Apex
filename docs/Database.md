@@ -30,6 +30,10 @@ PostgreSQL through Prisma 7 (`apps/api/prisma/schema.prisma`) with the `@prisma/
 | `MedicationDose` | One dose taken or skipped | `date`, `takenAt`, `status` (`TAKEN`/`SKIPPED`) |
 | `SymptomLog` | A symptom on a day | `name`, `severity` (1–10). Several per day allowed |
 | `VitalReading` | Blood pressure, heart rate, glucose… | `type`, `value`, `value2?` (diastolic), `unit`, `measuredAt`, `provider`, `externalId?` |
+| `JobApplication` | One job application (D23) | `company`, `role`, `stage` (`JobStage`), `stageChangedAt`, `appliedAt?`, `workMode?`, `location?`, `url?`, `salary?` (text), `listingKey?` (curated feed key), `notes?` |
+| `JobStageChange` | Timeline: each stage an application entered | `stage`, `at` → `JobApplication` (cascade) |
+| `JobInterview` | One interview round | `kind`, `scheduledAt`, `durationMin?`, `outcome`, `with?`, `notes?`, `userId` copied from the application |
+| `JobContact` | A person at the company | `name`, `title?`, `email?`, `phone?`, `link?`, `notes?` |
 | `Appointment` | A booked visit | `title`, `providerName?`, `startsAt`, `status`, `provider`, `externalId?` |
 | `HealthDocument` | A record's details and link (no file) | `type`, `date`, `issuer?`, `url?` |
 | `Entry` | One logged value for a metric | `date`, `value`, `note?`, `userId` (denormalised for scoping). Several per metric per day are allowed and combined by `combine` (D12) |
@@ -56,6 +60,7 @@ Every pillar table has `userId` → `User` with **`onDelete: Cascade`** and an i
 | `20261127081531_add_finance_and_health` | Finance (`FinanceAccount`, `FinanceCategory`, `FinanceTransaction`, `Budget`, `SavingsGoal`) and Health (`Medication`, `MedicationDose`, `SymptomLog`, `VitalReading`, `Appointment`, `HealthDocument`) with their enums |
 | `20261127094848_add_workout_exercises` | `WorkoutSetting` enum, `Workout.setting` and `routineKey`, `WorkoutExercise` and `WorkoutSet` |
 | `20261127131223_add_onboarding` | `User.onboardedAt` and `User.interests` |
+| `20261127151524_add_jobs` | `JobStage`, `JobWorkMode`, `InterviewKind`, `InterviewOutcome` enums; `JobApplication`, `JobStageChange`, `JobInterview`, `JobContact` |
 
 ```bash
 cd apps/api

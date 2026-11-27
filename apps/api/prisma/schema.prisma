@@ -46,6 +46,9 @@ model User {
   vitalReadings       VitalReading[]
   appointments        Appointment[]
   healthDocuments     HealthDocument[]
+  jobApplications     JobApplication[]
+  jobInterviews       JobInterview[]
+  jobContacts         JobContact[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -711,4 +714,118 @@ model HealthDocument {
   updatedAt DateTime @updatedAt
 
   @@index([userId, date])
+}
+
+// ── Jobs (D22, D23) ───────────────────────────────────────────────────
+// A personal application pipeline. The opportunities feed is a static,
+// curated list in the API (jobs/jobs.listings.ts), referenced by key.
+
+enum JobStage {
+  SAVED
+  APPLIED
+  SCREENING
+  INTERVIEWING
+  OFFER
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum JobWorkMode {
+  ONSITE
+  HYBRID
+  REMOTE
+}
+
+enum InterviewKind {
+  PHONE_SCREEN
+  TECHNICAL
+  TAKE_HOME
+  SYSTEM_DESIGN
+  BEHAVIOURAL
+  ONSITE
+  FINAL
+  OTHER
+}
+
+enum InterviewOutcome {
+  PENDING
+  PASSED
+  FAILED
+  CANCELLED
+}
+
+model JobApplication {
+  id             String       @id @default(cuid())
+  company        String
+  role           String
+  location       String?
+  workMode       JobWorkMode?
+  url            String?
+  salary         String? // free text, e.g. "N8m–10m" or "$140k + equity"
+  listingKey     String? // a curated listing it came from (jobs.listings.ts)
+  stage          JobStage     @default(APPLIED)
+  stageChangedAt DateTime     @default(now())
+  appliedAt      DateTime? // set when it first reaches APPLIED (or given)
+  notes          String?
+
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interviews   JobInterview[]
+  contacts     JobContact[]
+  stageChanges JobStageChange[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, stage])
+}
+
+/// Every stage an application entered, with when: its timeline of key dates.
+model JobStageChange {
+  id            String         @id @default(cuid())
+  stage         JobStage
+  at            DateTime       @default(now())
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, at])
+}
+
+/// One interview round. Rounds are numbered by date, not stored.
+model JobInterview {
+  id            String           @id @default(cuid())
+  kind          InterviewKind    @default(OTHER)
+  scheduledAt   DateTime
+  durationMin   Int?
+  outcome       InterviewOutcome @default(PENDING)
+  with          String? // who's interviewing, as text
+  notes         String?
+  applicationId String
+  application   JobApplication   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String // copied from the application, for "next interview" queries
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, scheduledAt])
+  @@index([applicationId])
+}
+
+model JobContact {
+  id            String         @id @default(cuid())
+  name          String
+  title         String? // e.g. "Recruiter", "Hiring manager"
+  email         String?
+  phone         String?
+  link          String? // LinkedIn or similar
+  notes         String?
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([applicationId])
 }

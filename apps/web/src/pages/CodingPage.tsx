@@ -7,13 +7,15 @@ import { Card, Columns, Empty, EntryList, EntryRow, ErrorText, Field, FormGrid, 
 import { formatDay, optionalNumber, optionalText, todayInput } from "../utils/format";
 import { colors } from "../styles/tokens";
 import { LearningResources } from "../features/coding/LearningResources";
+import { JobSearchCard } from "./JobsPage";
+import type { PageId } from "../components/pages";
 
 const loadSessions = (token: string) => codingApi.list(token);
 const loadStats = (token: string) => codingApi.stats(token);
 
 const emptyForm = { date: todayInput(), hours: "", project: "", commits: "", featuresCompleted: "", bugsFixed: "", concepts: "", notes: "" };
 
-export function CodingPage() {
+export function CodingPage({ onNavigate }: { onNavigate: (page: PageId) => void }) {
   const { token } = useAuth();
   const sessions = useResource(loadSessions);
   const stats = useResource(loadStats);
@@ -98,6 +100,7 @@ export function CodingPage() {
         }
         side={
           <>
+            <JobSearchCard onOpen={() => onNavigate("jobs")} />
             <Card title="Log a session">
               <FormGrid onSubmit={handleSubmit}>
                 <Field label="Date">

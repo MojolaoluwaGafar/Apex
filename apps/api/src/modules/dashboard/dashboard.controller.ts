@@ -6,6 +6,7 @@ import { listHabitsWithProgress } from "../habits/habits.service.js";
 import { getRecommendations } from "../coach/coach.service.js";
 import { monthSummary } from "../finance/finance.service.js";
 import { listMedications } from "../health/health.service.js";
+import { jobsSummary } from "../jobs/jobs.service.js";
 
 const r1 = (n: number | null | undefined) => Math.round((n ?? 0) * 10) / 10;
 
@@ -32,6 +33,7 @@ export async function getDashboardSummary(req: Request, res: Response) {
     coach,
     money,
     meds,
+    jobs,
   ] = await Promise.all([
     prisma.task.count({ where: { userId } }),
     prisma.task.count({ where: { userId, done: true } }),
@@ -47,6 +49,7 @@ export async function getDashboardSummary(req: Request, res: Response) {
     getRecommendations(userId),
     monthSummary(userId),
     listMedications(userId),
+    jobsSummary(userId),
   ]);
 
   // The tile shows the currency with the most spending this month (or the first account's).
@@ -70,6 +73,8 @@ export async function getDashboardSummary(req: Request, res: Response) {
         spentThisMonth: mainCurrency ? { currency: mainCurrency.currency, amountMinor: Number(mainCurrency.expenseMinor) } : null,
         medsDue: meds.reduce((a, m) => a + m.today.due, 0),
         medsTaken: meds.reduce((a, m) => a + Math.min(m.today.taken, m.today.due), 0),
+        jobsOpen: jobs.open,
+        nextInterviewAt: jobs.nextInterview?.scheduledAt ?? null,
       },
       weeklyProgress: {
         runningKm: r1(runWeek._sum.distanceKm),

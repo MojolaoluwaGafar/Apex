@@ -6,7 +6,7 @@ export type MetricType = "NUMBER" | "DURATION" | "COUNT" | "BOOLEAN" | "RATING";
 export type MetricDirection = "HIGHER_BETTER" | "LOWER_BETTER";
 export type Combine = "SUM" | "AVERAGE" | "LATEST" | "ANY";
 export type TargetPeriod = "DAY" | "WEEK";
-export type BuiltinKey = "running" | "football" | "recovery" | "coding" | "habits" | "finance" | "health";
+export type BuiltinKey = "running" | "football" | "recovery" | "coding" | "habits" | "finance" | "health" | "jobs";
 
 export type Metric = {
   id: string;

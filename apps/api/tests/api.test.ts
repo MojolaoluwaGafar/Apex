@@ -213,8 +213,8 @@ describe("areas", () => {
     const user = await createUser("Areas");
     const first = await api().get("/api/v1/areas").set(user.auth).expect(200);
     const again = await api().get("/api/v1/areas").set(user.auth).expect(200);
-    expect(first.body.data.map((a: { builtinKey: string }) => a.builtinKey)).toEqual(["running", "football", "recovery", "coding", "habits", "finance", "health"]);
-    expect(again.body.data).toHaveLength(7);
+    expect(first.body.data.map((a: { builtinKey: string }) => a.builtinKey)).toEqual(["running", "football", "recovery", "coding", "habits", "finance", "health", "jobs"]);
+    expect(again.body.data).toHaveLength(8);
 
     const football = first.body.data[1];
     await api().patch(`/api/v1/areas/${football.id}`).set(user.auth).send({ name: "Soccer" }).expect(400);

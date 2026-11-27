@@ -16,6 +16,9 @@ export type DashboardSummary = {
     spentThisMonth: { currency: string; amountMinor: number } | null;
     medsDue: number;
     medsTaken: number;
+    jobsOpen: number;
+    /** The next pending interview on an open application, ISO. */
+    nextInterviewAt: string | null;
   };
   weeklyProgress: {
     runningKm: number;

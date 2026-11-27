@@ -7,6 +7,7 @@ import type { Task } from "../api/tasks";
 import { useResource } from "../hooks/useResource";
 import { areaPage, type FixedPageId, type PageId } from "../components/pages";
 import { CardPile } from "../components/CardPile";
+import { formatWhen } from "../features/jobs/pipeline";
 import { pillarAttrs } from "../components/nav";
 import { useAreas } from "../context/areasContext";
 import { areasApi, formatMetricValue } from "../api/areas";
@@ -126,6 +127,14 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => vo
     s && s.today.medsDue > 0
       ? { page: "health", label: "Doses today", value: `${s.today.medsTaken}/${s.today.medsDue}`, unit: "taken" }
       : { page: "health", label: "Health", value: "–", hint: "Nothing due today" },
+    s && (s.today.jobsOpen > 0 || s.today.nextInterviewAt)
+      ? {
+          page: "jobs",
+          label: "Open applications",
+          value: s.today.jobsOpen,
+          ...(s.today.nextInterviewAt ? { hint: `Interview ${formatWhen(s.today.nextInterviewAt)}` } : {}),
+        }
+      : { page: "jobs", label: "Jobs", value: "–", hint: "No open applications" },
   ];
 
   // Tiles follow the user's area order; hidden built-ins are left out (D14).

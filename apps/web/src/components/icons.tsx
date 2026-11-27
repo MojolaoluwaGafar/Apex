@@ -192,6 +192,13 @@ export const IconHealth = () => (
   </Svg>
 );
 
+export const IconBriefcase = () => (
+  <Svg>
+    <rect x="2" y="7" width="20" height="14" rx="2" />
+    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+  </Svg>
+);
+
 const PAGE_ICONS: Record<FixedPageId, () => ReactNode> = {
   dashboard: IconDashboard,
   running: IconRunning,
@@ -201,6 +208,7 @@ const PAGE_ICONS: Record<FixedPageId, () => ReactNode> = {
   habits: IconHabits,
   finance: IconWallet,
   health: IconHealth,
+  jobs: IconBriefcase,
   insights: IconInsights,
 };
 
@@ -325,12 +333,7 @@ const AREA_ICON_SVGS: Record<string, () => ReactNode> = {
   target: IconTarget,
   sparkles: IconSparkles,
   sun: IconSun,
-  briefcase: () => (
-    <Svg>
-      <rect x="2" y="7" width="20" height="14" rx="2" />
-      <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
-    </Svg>
-  ),
+  briefcase: IconBriefcase,
   palette: () => (
     <Svg>
       <circle cx="13.5" cy="6.5" r="1" fill="currentColor" />

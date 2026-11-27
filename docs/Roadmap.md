@@ -31,7 +31,7 @@
 
 ## Current status (as of 2026-11-27)
 
-V1 is feature-complete, plus live run tracking, phases 1–2 of user-defined areas, Finance and Health trackers, and phase 1 of the Workouts platform (exercise library, sets and personal records), and onboarding. The API has 95 automated tests (unit plus HTTP integration against a separate test database); the web app has 25 unit tests (D19), type-checks and builds.
+V1 is feature-complete, plus live run tracking, phases 1–2 of user-defined areas, Finance and Health trackers, phase 1 of the Workouts platform (exercise library, sets and personal records), onboarding, and the Jobs pillar. The API has 108 automated tests (unit plus HTTP integration against a separate test database); the web app has 39 unit tests (D19), type-checks and builds.
 
 **Known gaps:**
 - No CI/CD pipeline and no deployment setup yet.
@@ -66,11 +66,27 @@ The same "start it live, capture it, review, save or discard" shape as the Runni
 
 Both Football and Workouts keep their own existing tables and pages (D11) — this is new capability inside those pillars, not a new pillar.
 
+## Jobs: search pipeline + opportunities feed (built, 2026-11-27)
+
+A new built-in pillar, not a sub-feature of Coding & career ([D22](Decisions.md#d22-jobs-is-its-own-pillar-cross-linked-from-coding--career-2026-11-27), [D23](Decisions.md#d23-jobs-pipeline-stages-are-one-enum-with-a-logged-history-and-the-feed-is-curated-sources-2026-11-27)). Own tables, own page, own nav entry and dashboard tile (D11).
+
+**Built:**
+- **Application pipeline.** Company, role, stage, work mode, location, pay, link and notes per application. Stages: Saved → Applied → Screening → Interviewing → Offer, closing as Accepted, Rejected or Withdrawn. A funnel strip filters by stage; each application opens in the deck with one-tap next moves, a timeline of every stage change and its date, interview rounds (type, date and time, who with, outcome; numbered by date) and contacts (name, title, email). Applications quiet for 10+ days in Applied get a "follow up" flag.
+- **Stats.** Open applications, next interview, offers, and response rate (applications that heard back out of those sent).
+- **Opportunities feed (v1, curated).** 23 hand-checked sources, AI first: 10 AI company careers pages and an AI/ML job board, then startup boards, general and remote boards, and African boards and talent networks. Filter AI roles / Everything. "Track a role" on a company pre-fills a saved application linked to that listing.
+- **Cross-links.** Coding & career shows a Job search card (open applications, next interview, follow-ups due) linking to Jobs; the dashboard has an Open applications tile. Both read one summary query (`jobsSummary`), not the Jobs tables. Onboarding has a "Job search" aspect.
+
+**Deferred, not built:**
+- Live job listings from job-board APIs (and matching them to you); the feed lists sources, not individual ads.
+- Interview reminders and calendar export; interview scheduling beyond a date and time.
+- Attaching CVs and cover letters per application, and editing contacts in place (add and remove only).
+- Coach rules for job search (e.g. "3 applications waiting on a follow-up").
+
 ## Onboarding: built (2026-11-27)
 
 A full-screen first-run flow ([D21](Decisions.md#d21-onboarding-picks-life-aspects-and-every-aspect-is-a-built-in-or-a-template-2026-11-27)):
 
-1. **Pick** from 18 life aspects: 8 backed by built-in modules (Running, Football, Gym & home workouts, Sleep & recovery, Health, Money, Coding, Habits & goals) and 10 backed by area templates (Reading, Language, Music, Faith, Mindfulness, Writing, Career & study, Relationships, Nutrition, Creativity).
+1. **Pick** from 19 life aspects: 9 backed by built-in modules (Running, Football, Gym & home workouts, Sleep & recovery, Health, Money, Coding, Job search, Habits & goals) and 10 backed by area templates (Reading, Language, Music, Faith, Mindfulness, Writing, Career & study, Relationships, Nutrition, Creativity).
 2. **Review** each picked aspect's features, marked ready or coming soon, and what will change (new areas, built-ins hidden or shown again), then start.
 
 Picked built-ins are shown and the rest hidden (data kept). Picked template aspects become custom areas with the template's metrics. Every existing account sees it once on its next login; "Skip for now" leaves areas as they are. Manage areas has a **Your interests** card with the picks, every planned feature for them, and **Change interests** to rerun it.
