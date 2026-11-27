@@ -1,0 +1,43 @@
+# Render Blueprint: one web service (API + built web app) and a Postgres database.
+# New → Blueprint in the Render dashboard, pick this repo, and it creates both.
+services:
+  - type: web
+    name: apex
+    runtime: node
+    plan: free
+    branch: onboarding
+    healthCheckPath: /api/v1
+    buildCommand: >-
+      npm install -g pnpm@11.15.1 &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @apex/api exec prisma generate &&
+      pnpm --filter web build &&
+      pnpm --filter @apex/api build
+    # Free instances have no pre-deploy step, so migrations run on start
+    # (they're a no-op once applied).
+    startCommand: >-
+      pnpm --filter @apex/api exec prisma migrate deploy &&
+      pnpm --filter @apex/api start
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: apex-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # Relative to apps/api, where the start command runs.
+      - key: WEB_DIST_DIR
+        value: ../web/dist
+      # Optional: enables "Get Claude's advice". Set it in the dashboard.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+databases:
+  - name: apex-db
+    plan: free
+    databaseName: apex
+    user: apex
