@@ -6,6 +6,7 @@ import { listTasks, createTask, toggleTask, deleteTask } from "../api/tasks";
 import type { Task } from "../api/tasks";
 import { useResource } from "../hooks/useResource";
 import { areaPage, type FixedPageId, type PageId } from "../components/pages";
+import { CardPile } from "../components/CardPile";
 import { pillarAttrs } from "../components/nav";
 import { useAreas } from "../context/areasContext";
 import { areasApi, formatMetricValue } from "../api/areas";
@@ -201,7 +202,21 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => vo
 
       <div>
         <h2 className="section-title">Today's snapshot</h2>
-        <div className="tile-grid">
+        <CardPile
+          id="dashboard-snapshot"
+          className="tile-grid"
+          minCol={150}
+          gap={12}
+          noun="areas"
+          trailing={
+            <button type="button" className="tile tile-add" onClick={() => onNavigate("new-area")}>
+              <span className="nav-icon nav-icon-neutral">
+                <IconPlus />
+              </span>
+              <span className="tile-label">Add an area</span>
+            </button>
+          }
+        >
           {tiles.map((t) => (
             <button key={t.key} type="button" className="tile" {...pillarAttrs(t.page, t.color)} onClick={() => onNavigate(t.page)} aria-label={`${t.label}: open`}>
               <div className="tile-top">
@@ -222,13 +237,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => vo
               </div>
             </button>
           ))}
-          <button type="button" className="tile tile-add" onClick={() => onNavigate("new-area")}>
-            <span className="nav-icon nav-icon-neutral">
-              <IconPlus />
-            </span>
-            <span className="tile-label">Add an area</span>
-          </button>
-        </div>
+        </CardPile>
       </div>
 
       <Columns

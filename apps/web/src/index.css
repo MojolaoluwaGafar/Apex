@@ -2050,3 +2050,93 @@ h1, h2, h3, .num, .stat-value, .brand, .hero-metric .v, .ring-center .v, .templa
 @media (prefers-reduced-motion: reduce) {
   .deck-card, .deck-card::before, .deck-head, .deck-toggle, .deck-body, .deck-body-content { transition: none; }
 }
+
+/* ═════════════════════════════════════════════════════════════════════
+   Card pile (2026-11-27): grids that grow (Today's snapshot) keep two
+   rows; the rest stack into a fanned pile of the real cards. Opening it
+   deals them out from the pile (FLIP offsets from CardPile.tsx).
+   ═════════════════════════════════════════════════════════════════════ */
+
+.pile { position: relative; min-height: 132px; isolation: isolate; }
+.pile-ghosts { position: absolute; inset: 0; pointer-events: none; }
+.pile-ghost {
+  position: absolute;
+  inset: 0;
+  z-index: calc(3 - var(--k));
+  transform-origin: 50% 100%;
+  rotate: calc(-4deg + var(--k) * 5deg);
+  translate: calc(var(--k) * 6px - 4px) calc(var(--k) * -4px);
+  transition: rotate 0.5s var(--spring), translate 0.5s var(--spring);
+}
+.pile-ghost > * { width: 100%; height: 100%; animation: none !important; box-shadow: var(--shadow-md); }
+.pile-ghost:not(:first-child) > * { filter: saturate(0.6) brightness(0.97); }
+
+.pile-face {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 20px;
+  rotate: -4deg;
+  translate: -4px 0;
+  transform-origin: 50% 100%;
+  background: linear-gradient(to top, var(--surface) 38%, color-mix(in srgb, var(--surface) 55%, transparent) 70%, transparent);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: rotate 0.5s var(--spring), translate 0.5s var(--spring);
+}
+.pile-face:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pile-count { font-family: var(--font-display); font-stretch: 112%; font-size: 30px; font-weight: 850; line-height: 1; letter-spacing: -0.03em; }
+.pile-noun { font-size: 11px; font-weight: 750; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-3); margin-top: 4px; }
+
+/* Hover: the pile fans wider, as if you'd run a thumb across it. */
+.pile:hover .pile-ghost { rotate: calc(-7deg + var(--k) * 9deg); translate: calc(var(--k) * 12px - 8px) calc(var(--k) * -8px); }
+.pile:hover .pile-face { rotate: -7deg; translate: -8px 0; }
+
+.pile-fold {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 132px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.pile-fold:hover { background: var(--surface-2); color: var(--text); }
+.pile-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.pile-fold-stack { position: relative; width: 34px; height: 26px; }
+.pile-fold-stack i { position: absolute; inset: 0; border-radius: 7px; border: 1.5px solid currentColor; background: var(--surface); transition: rotate 0.4s var(--spring), translate 0.4s var(--spring); }
+.pile-fold-stack i:nth-child(1) { rotate: 10deg; translate: 5px -3px; opacity: 0.45; }
+.pile-fold-stack i:nth-child(2) { rotate: 4deg; translate: 2px -1px; opacity: 0.7; }
+.pile-fold:hover .pile-fold-stack i { rotate: 0deg; translate: none; }
+
+@keyframes pile-deal {
+  from { translate: var(--from-x, 0) var(--from-y, 0); rotate: -9deg; scale: 0.86; opacity: 0.3; }
+  70% { opacity: 1; }
+}
+@keyframes pile-gather {
+  from { scale: 0.7; rotate: 12deg; opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card-pile > .pile-dealt { animation: pile-deal 0.75s var(--spring) backwards; animation-delay: calc(var(--deal) * 55ms); }
+  .card-pile > .pile { animation: pile-gather 0.6s var(--spring) backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pile-ghost, .pile-face, .pile-fold-stack i { transition: none; }
+}

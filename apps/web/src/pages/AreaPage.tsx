@@ -5,14 +5,14 @@ import { useAreas } from "../context/areasContext";
 import { areasApi, entriesApi, formatMetricValue, type Area, type Entry, type Metric, type MetricStats } from "../api/areas";
 import { errorMessage, useResource } from "../hooks/useResource";
 import { type PageId } from "../components/pages";
-import { Card, Columns, Empty, ErrorText, Loading, PageHeader } from "../components/ui";
+import { Card, Columns, Empty, EntryList, EntryRow, ErrorText, Loading, PageHeader } from "../components/ui";
 import { AreaFields, MetricEditor, type AreaDraft } from "../components/areaForms";
 import { draftFromMetric, metricFromDraft, newMetricDraft, type MetricDraft } from "../components/areaDrafts";
 import { WeeklyBars } from "../components/WeeklyBars";
 import { RecommendationList } from "../components/Recommendations";
 import { GoalsCard, HabitsCard } from "../components/HabitsGoals";
 import { insightsApi } from "../api/modules";
-import { AreaIcon, IconArchive, IconCheck, IconEdit, IconFlame, IconPlus, IconSparkles, IconTrash } from "../components/icons";
+import { AreaIcon, IconArchive, IconCheck, IconEdit, IconFlame, IconPlus, IconSparkles } from "../components/icons";
 import { formatDay, todayInput } from "../utils/format";
 
 /** Combines one day's entries the same way the API does (D12). */
@@ -206,25 +206,20 @@ function AreaView({ area, onNavigate }: { area: Area; onNavigate: (page: PageId)
       <Card title="Recent entries" aside={entryList.length ? `${entryList.length} shown` : undefined}>
         {entries.isLoading && !entries.data && <Loading />}
         {entries.data?.length === 0 && <Empty>Nothing logged yet. Use the cards above. Logging several times a day is fine; entries add up.</Empty>}
-        {entryList.slice(0, 30).map((e) => {
-          const m = metricName(e.metricId);
-          return (
-            <div key={e.id} className="entry">
-              <div style={{ minWidth: 0 }}>
-                <div className="entry-title">
-                  {m?.name ?? "Archived metric"} · {m ? fmt(m, e.value) : e.value}
-                </div>
-                <div className="entry-meta">
-                  {formatDay(e.date)} · {new Date(e.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
-                  {e.note ? ` · ${e.note}` : ""}
-                </div>
-              </div>
-              <button type="button" className="icon-btn" onClick={() => void removeEntry(e.id)} aria-label="Delete entry" title="Delete">
-                <IconTrash />
-              </button>
-            </div>
-          );
-        })}
+        <EntryList>
+          {entryList.slice(0, 30).map((e) => {
+            const m = metricName(e.metricId);
+            return (
+              <EntryRow
+                key={e.id}
+                title={`${m?.name ?? "Archived metric"} · ${m ? fmt(m, e.value) : e.value}`}
+                meta={`${formatDay(e.date)} · ${new Date(e.createdAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`}
+                detail={e.note}
+                onDelete={() => void removeEntry(e.id)}
+              />
+            );
+          })}
+        </EntryList>
       </Card>
     </>
   );
