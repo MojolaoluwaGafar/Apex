@@ -7,6 +7,10 @@ export type AuthUser = {
   firstName: string;
   email: string;
   role: Role;
+  /** Null until onboarding is finished or skipped (D21). */
+  onboardedAt: string | null;
+  /** Aspect keys picked during onboarding. */
+  interests: string[];
 };
 
 export type LoginInput = {

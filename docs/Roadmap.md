@@ -31,7 +31,7 @@
 
 ## Current status (as of 2026-11-27)
 
-V1 is feature-complete, plus live run tracking, phases 1–2 of user-defined areas, Finance and Health trackers, and phase 1 of the Workouts platform (exercise library, sets and personal records). The API has 82 automated tests (unit plus HTTP integration against a separate test database); the web app has 17 unit tests (D19), type-checks and builds.
+V1 is feature-complete, plus live run tracking, phases 1–2 of user-defined areas, Finance and Health trackers, and phase 1 of the Workouts platform (exercise library, sets and personal records), and onboarding. The API has 95 automated tests (unit plus HTTP integration against a separate test database); the web app has 25 unit tests (D19), type-checks and builds.
 
 **Known gaps:**
 - No CI/CD pipeline and no deployment setup yet.
@@ -66,6 +66,17 @@ The same "start it live, capture it, review, save or discard" shape as the Runni
 
 Both Football and Workouts keep their own existing tables and pages (D11) — this is new capability inside those pillars, not a new pillar.
 
+## Onboarding: built (2026-11-27)
+
+A full-screen first-run flow ([D21](Decisions.md#d21-onboarding-picks-life-aspects-and-every-aspect-is-a-built-in-or-a-template-2026-11-27)):
+
+1. **Pick** from 18 life aspects: 8 backed by built-in modules (Running, Football, Gym & home workouts, Sleep & recovery, Health, Money, Coding, Habits & goals) and 10 backed by area templates (Reading, Language, Music, Faith, Mindfulness, Writing, Career & study, Relationships, Nutrition, Creativity).
+2. **Review** each picked aspect's features, marked ready or coming soon, and what will change (new areas, built-ins hidden or shown again), then start.
+
+Picked built-ins are shown and the rest hidden (data kept). Picked template aspects become custom areas with the template's metrics. Every existing account sees it once on its next login; "Skip for now" leaves areas as they are. Manage areas has a **Your interests** card with the picks, every planned feature for them, and **Change interests** to rerun it.
+
+**Later, not built:** turning "coming soon" items into real roadmap tracking (votes, notify me), and suggesting starter goals and habits per aspect.
+
 ## Discard-run bug: fixed (2026-11-27)
 
 Reported: discarding a finished-but-unsaved run and tapping "Start a run" again re-showed the same stale "run complete" summary instead of starting a fresh tracker. Fixed: `RunningPage.tsx`'s `startRun()` now calls `clearTracker()` whenever `hasRunInProgress()` is false (i.e. drops any leftover finished-but-unsaved state, but never a run that's genuinely still running or paused), and `LiveRun.tsx`'s discard handler calls `tracker.reset()`, which clears `localStorage` and dispatches the state machine back to `idle` before closing. Confirmed by reading both files; worth one real device test to close the loop.
@@ -96,7 +107,7 @@ Today the pillars (running, football, recovery, coding, habits) are hard-coded m
 4. **AI coach per area.** The existing rule-based coach and Claude advice, generalised over metrics and targets. Claude can suggest learning resources and next skills from the user's own data.
 5. **Dashboard** is built from the user's chosen areas instead of a fixed set.
 
-**Full spec:** [spec-areas.md](spec-areas.md). **Phase 1 (Track) is built:** custom areas from 7 templates or blank, metrics with targets, several entries a day, an area page with quick logging, charts and streaks, dashboard tiles, navigation built from the user's areas, and hiding and reordering built-ins. **Phase 2 (Change and improve) is built:** goals and habits link to an area (the area page shows them, the Habits page filters by area), generic coach rules for custom areas, and custom metrics in Insights correlations. Hidden built-ins drop out of Insights too. **Next:** phase 3 (the Learn tab: curated library, saved resources, skills).
+**Full spec:** [spec-areas.md](spec-areas.md). **Phase 1 (Track) is built:** custom areas from 11 templates or blank, metrics with targets, several entries a day, an area page with quick logging, charts and streaks, dashboard tiles, navigation built from the user's areas, and hiding and reordering built-ins. **Phase 2 (Change and improve) is built:** goals and habits link to an area (the area page shows them, the Habits page filters by area), generic coach rules for custom areas, and custom metrics in Insights correlations. Hidden built-ins drop out of Insights too. **Next:** phase 3 (the Learn tab: curated library, saved resources, skills).
 
 **Decided:** the existing modules stay as they are and are the built-in areas (D11). Several entries a day that add up (D12). Apex ships a curated learning library (D13). Built-in areas can be hidden (D14).
 

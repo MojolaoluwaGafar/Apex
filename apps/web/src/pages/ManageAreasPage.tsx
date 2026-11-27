@@ -1,12 +1,67 @@
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useAreas } from "../context/areasContext";
 import { areasApi, type Area } from "../api/areas";
-import { errorMessage } from "../hooks/useResource";
+import { errorMessage, useResource } from "../hooks/useResource";
+import { onboardingApi } from "../api/onboarding";
+import { comingSoon, pickedAspects } from "../features/onboarding/plan";
 import { areaPage, type PageId } from "../components/pages";
 import { pillarAttrs } from "../components/nav";
 import { Card, ErrorText, Loading, PageHeader, Pill } from "../components/ui";
-import { AreaIcon, IconArchive, IconArrowRight, IconChevronDown, IconChevronUp, IconEye, IconEyeOff, IconPlus } from "../components/icons";
+import { AreaIcon, IconArchive, IconArrowRight, IconChevronDown, IconChevronUp, IconEye, IconEyeOff, IconPlus, IconSparkles } from "../components/icons";
+
+const loadOnboarding = (token: string) => onboardingApi.info(token);
+
+/** What the user said they care about, and what Apex is still building for it (D21). */
+function InterestsCard({ onNavigate }: { onNavigate: (page: PageId) => void }) {
+  const { data } = useResource(loadOnboarding);
+  if (!data) return null;
+  const picked = pickedAspects(data.aspects, new Set(data.interests));
+  const upcoming = comingSoon(data.aspects, data.interests);
+  return (
+    <Card
+      title="Your interests"
+      aside={
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate("onboarding")}>
+          {picked.length ? "Change interests" : "Pick interests"}
+        </button>
+      }
+    >
+      {picked.length === 0 ? (
+        <p className="muted-note">Tell Apex what you want to work on and it sets up an area for each, built-in or from a template.</p>
+      ) : (
+        <>
+          <div className="interest-chips">
+            {picked.map((a) => (
+              <span key={a.key} className="interest-chip" {...(a.builtin ? { "data-pillar": a.builtin } : { "data-pillar": "custom", style: { "--pillar": a.color } as CSSProperties })}>
+                <AreaIcon icon={a.icon} /> {a.name}
+              </span>
+            ))}
+          </div>
+          {upcoming.length > 0 && (
+            <>
+              <div className="section-title" style={{ marginTop: 18 }}>Coming soon for you</div>
+              <ul className="upcoming-list">
+                {upcoming.map(({ aspects, feature }) => (
+                  <li key={feature.name}>
+                    <IconSparkles />
+                    <div>
+                      <div className="feature-name">
+                        {feature.name} <span className="feature-status">{aspects.map((a) => a.name).join(" · ")}</span>
+                      </div>
+                      <div className="feature-detail">{feature.detail}</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
 
 /** Show/hide built-in areas, reorder everything, open or archive custom areas. */
 export function ManageAreasPage({ onNavigate }: { onNavigate: (page: PageId) => void }) {
@@ -112,6 +167,8 @@ export function ManageAreasPage({ onNavigate }: { onNavigate: (page: PageId) => 
         </ul>
         <p className="muted-note">Hiding a built-in area removes it from navigation, the dashboard and the coach. Its data is kept, and showing it again brings everything back.</p>
       </Card>
+
+      <InterestsCard onNavigate={onNavigate} />
     </>
   );
 }

@@ -18,6 +18,11 @@ model User {
   password  String
   role      Role   @default(USER)
 
+  /// When the user finished (or skipped) onboarding; null means show it.
+  onboardedAt DateTime?
+  /// Life-aspect keys picked during onboarding (see onboarding.catalog.ts).
+  interests   String[]  @default([])
+
   tasks               Task[]
   runs                Run[]
   footballSessions    FootballSession[]

@@ -12,6 +12,7 @@ import coachRouter from "./coach/coach.routes.js";
 import { areasRouter, entriesRouter } from "./areas/areas.routes.js";
 import financeRouter from "./finance/finance.routes.js";
 import healthRouter from "./health/health.routes.js";
+import onboardingRouter from "./onboarding/onboarding.routes.js";
 
 const apiRouter = Router();
 
@@ -30,5 +31,6 @@ apiRouter.use("/areas", areasRouter);
 apiRouter.use("/entries", entriesRouter);
 apiRouter.use("/finance", financeRouter);
 apiRouter.use("/health", healthRouter);
+apiRouter.use("/onboarding", onboardingRouter);
 
 export default apiRouter;

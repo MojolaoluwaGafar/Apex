@@ -2,6 +2,7 @@ import { createApiError } from "../../shared/errors/ApiError.js";
 import bcrypt from "bcrypt";
 import prisma from "../../database/prisma.js";
 import type { RegisterInput } from "./auth.types.js";
+import { publicUserSelect } from "./auth.select.js";
 import { createAccessToken } from "./auth.tokens.js";
 import type { LoginInput } from "./auth.types.js";
 
@@ -29,13 +30,7 @@ export const registerUser = async ({
       email,
       password: hashedPassword,
     },
-    select: {
-      id: true,
-      firstName: true,
-      email: true,
-      role: true,
-      createdAt: true,
-    },
+    select: { ...publicUserSelect, createdAt: true },
   });
 };
 
@@ -63,6 +58,8 @@ export async function loginUser({ email, password }: LoginInput) {
       firstName: user.firstName,
       email: user.email,
       role: user.role,
+      onboardedAt: user.onboardedAt,
+      interests: user.interests,
     },
   };
 }

@@ -6,7 +6,7 @@ PostgreSQL through Prisma 7 (`apps/api/prisma/schema.prisma`) with the `@prisma/
 
 | Model | Purpose | Notable fields |
 |---|---|---|
-| `User` | Account | `email` (unique), bcrypt `password`, `role` (`USER`/`ADMIN`) |
+| `User` | Account | `email` (unique), bcrypt `password`, `role` (`USER`/`ADMIN`), `onboardedAt` (null shows onboarding), `interests` (picked aspect keys, D21) |
 | `Task` | Daily to-dos | `title`, `done`, `dueDate?` |
 | `Run` | One run | `date`, `distanceKm`, `durationSec`, `effort?` 1–10, `route?`, `weather?`, `shoe?`, `notes?`, `routePoints?` (JSONB GPS trace `[lat, lng, sec][]` from live tracking) |
 | `FootballSession` | Training or match | `type` (`TRAINING`/`MATCH`), `minutes`, `position?`, `opponent?`, `goals`, `assists`, `chances`, `tackles`, `rating?` 1–10, `coachFeedback?`, `clipUrl?` |
@@ -55,6 +55,7 @@ Every pillar table has `userId` → `User` with **`onDelete: Cascade`** and an i
 | `20261127051410_link_goals_habits_to_areas` | `Goal.areaId`, `Habit.areaId` (nullable, `ON DELETE SET NULL`) |
 | `20261127081531_add_finance_and_health` | Finance (`FinanceAccount`, `FinanceCategory`, `FinanceTransaction`, `Budget`, `SavingsGoal`) and Health (`Medication`, `MedicationDose`, `SymptomLog`, `VitalReading`, `Appointment`, `HealthDocument`) with their enums |
 | `20261127094848_add_workout_exercises` | `WorkoutSetting` enum, `Workout.setting` and `routineKey`, `WorkoutExercise` and `WorkoutSet` |
+| `20261127131223_add_onboarding` | `User.onboardedAt` and `User.interests` |
 
 ```bash
 cd apps/api

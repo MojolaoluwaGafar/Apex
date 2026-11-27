@@ -32,6 +32,16 @@ Resources marked **CRUD** support:
 | POST | `/auth/login` | `email`, `password` | `{ token, user }` |
 | GET | `/auth/me` | | The user |
 
+## Onboarding: `/onboarding`
+
+[D21](Decisions.md#d21-onboarding-picks-life-aspects-and-every-aspect-is-a-built-in-or-a-template-2026-11-27). `/auth/me`, login and register also return `onboardedAt` and `interests`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/onboarding` | `{ aspects, onboardedAt, interests }`. Each aspect: `key`, `name`, `blurb`, `icon`, `color`, either `builtin` (a built-in area key) or `template` (an area template key), and `features: [{ name, detail, status: "built" \| "planned" }]`. |
+| POST | `/onboarding` | `interests` (1+ known aspect keys). Shows picked built-ins and hides the rest, and creates a custom area from each picked template unless one is already active. Never deletes or archives. Returns `{ user, plan: { show, hide, create } }`. 400 for unknown keys or if it would pass the 20-area limit. |
+| POST | `/onboarding/skip` | Sets `onboardedAt` without changing areas. Returns `{ user }`. |
+
 ## Tasks
 
 `GET /tasks`, `POST /tasks` (`title`, `dueDate?`), `PATCH /tasks/:id` (`title?`, `done?`, `dueDate?`), `DELETE /tasks/:id`.

@@ -169,6 +169,57 @@ export const AREA_TEMPLATES: AreaTemplate[] = [
       { name: "Journaled", type: "BOOLEAN", targetValue: 5, targetPeriod: "WEEK" },
     ],
   },
+  {
+    key: "career",
+    name: "Career & study",
+    icon: "briefcase",
+    color: "#4f46e5",
+    purpose: "Grow my skills and move my career forward",
+    description: "Focused work, study time and applications sent.",
+    metrics: [
+      { name: "Deep work", type: "DURATION", unit: "min", targetValue: 600, targetPeriod: "WEEK" },
+      { name: "Study", type: "DURATION", unit: "min", targetValue: 180, targetPeriod: "WEEK" },
+      { name: "Applications sent", type: "COUNT" },
+    ],
+  },
+  {
+    key: "relationships",
+    name: "Relationships",
+    icon: "users",
+    color: "#9333ea",
+    purpose: "Show up for the people who matter",
+    description: "Time with people, reaching out, and how connected you feel.",
+    metrics: [
+      { name: "Quality time", type: "DURATION", unit: "min", targetValue: 180, targetPeriod: "WEEK" },
+      { name: "Reached out", type: "COUNT", targetValue: 3, targetPeriod: "WEEK" },
+      { name: "Connected", type: "RATING" },
+    ],
+  },
+  {
+    key: "nutrition",
+    name: "Nutrition",
+    icon: "leaf",
+    color: "#65a30d",
+    purpose: "Eat well most days without obsessing",
+    description: "Home-cooked meals, fruit and veg, and water.",
+    metrics: [
+      { name: "Home-cooked meals", type: "COUNT", targetValue: 10, targetPeriod: "WEEK" },
+      { name: "Fruit & veg portions", type: "COUNT", targetValue: 5, targetPeriod: "DAY" },
+      { name: "Water", type: "NUMBER", unit: "L", combine: "SUM", targetValue: 2, targetPeriod: "DAY" },
+    ],
+  },
+  {
+    key: "creativity",
+    name: "Creativity",
+    icon: "palette",
+    color: "#0891b2",
+    purpose: "Make things for the joy of it",
+    description: "Time spent creating and pieces finished.",
+    metrics: [
+      { name: "Creative time", type: "DURATION", unit: "min", targetValue: 120, targetPeriod: "WEEK" },
+      { name: "Pieces finished", type: "COUNT" },
+    ],
+  },
 ];
 
 export function findTemplate(key: string): AreaTemplate | undefined {

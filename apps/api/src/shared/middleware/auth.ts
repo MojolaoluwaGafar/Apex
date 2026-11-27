@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import prisma from "../../database/prisma.js";
 import { createApiError } from "../errors/ApiError.js";
+import { publicUserSelect } from "../../modules/auth/auth.select.js";
 import { verifyAccessToken } from "../../modules/auth/auth.tokens.js";
 
 export async function authenticate(
@@ -33,12 +34,7 @@ export async function authenticate(
       where: {
         id: userId,
       },
-      select: {
-        id: true,
-        firstName: true,
-        email: true,
-        role: true,
-      },
+      select: publicUserSelect,
     });
 
     if (!user) {

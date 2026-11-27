@@ -1754,3 +1754,159 @@ h1, h2, h3, .num, .stat-value, .brand, .hero-metric .v, .ring-center .v, .templa
 .segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .segmented::-webkit-scrollbar { display: none; }
 .segmented button { white-space: nowrap; flex: none; }
+
+/* ═════════════════════════════════════════════════════════════════════
+   Onboarding (D21): pick life aspects, then review built and planned
+   features. Full screen, outside the app shell.
+   ═════════════════════════════════════════════════════════════════════ */
+
+.onboarding { min-height: 100dvh; display: flex; flex-direction: column; }
+.onboarding-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 24px;
+  background: color-mix(in srgb, var(--ink) 94%, transparent);
+  color: var(--ink-text);
+  backdrop-filter: blur(10px);
+}
+.onboarding-top .brand { padding: 0; color: #fff; font-size: 20px; font-weight: 850; }
+.onboarding-top .btn-ghost { color: var(--ink-text-2); }
+.onboarding-top .btn-ghost:hover:not(:disabled) { color: #fff; background: var(--ink-raised); }
+.onboarding-step { margin-left: auto; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-text-3); }
+
+.onboarding-main { width: 100%; max-width: 1080px; margin: 0 auto; padding: 40px 24px 140px; display: flex; flex-direction: column; gap: 28px; }
+.onboarding-intro { max-width: 640px; }
+.onboarding-intro .page-eyebrow { color: var(--accent); }
+.onboarding-intro h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 850;
+  font-stretch: 118%;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.onboarding-intro p { margin: 12px 0 0; font-size: 15px; line-height: 1.55; color: var(--text-2); }
+
+.aspect-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.aspect-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 18px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s var(--ease), border-color 0.18s var(--ease), background 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+.aspect-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--pillar) 45%, var(--border)); }
+.aspect-card:focus-visible { outline: 2px solid var(--pillar); outline-offset: 2px; }
+.aspect-card.is-picked {
+  border-color: var(--pillar);
+  background: radial-gradient(220px 120px at 100% 0%, color-mix(in srgb, var(--pillar) 22%, transparent), transparent 70%), var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pillar) 18%, transparent), var(--shadow-md);
+}
+.aspect-card .nav-icon, .aspect-plan .nav-icon { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 6px; background: var(--pillar-soft); color: var(--pillar-text); }
+.aspect-card .nav-icon svg, .aspect-plan .nav-icon svg { width: 20px; height: 20px; }
+.aspect-card.is-picked .nav-icon { background: var(--pillar); color: #fff; }
+.aspect-check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--border-strong);
+  color: transparent;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.aspect-check svg { width: 14px; height: 14px; }
+.aspect-card.is-picked .aspect-check { background: var(--pillar); border-color: var(--pillar); color: #fff; }
+.aspect-name { font-family: var(--font-display); font-stretch: 110%; font-size: 17px; font-weight: 800; }
+.aspect-blurb { font-size: 13px; color: var(--text-2); }
+.aspect-meta { margin-top: 4px; font-size: 11.5px; color: var(--text-3); }
+
+.aspect-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+.aspect-plan {
+  background: radial-gradient(260px 140px at 100% 0%, color-mix(in srgb, var(--pillar) 14%, transparent), transparent 70%), var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--pillar);
+  border-radius: 20px;
+  padding: 18px 20px 20px;
+  box-shadow: var(--shadow-sm);
+}
+.aspect-plan header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.aspect-plan header .nav-icon { margin: 0; background: var(--pillar); color: #fff; }
+.aspect-plan h3 { margin: 0; font-size: 18px; font-weight: 800; }
+.aspect-plan header .aspect-meta { margin: 0; }
+.aspect-plan ul, .upcoming-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.aspect-plan li, .upcoming-list li { display: flex; gap: 10px; align-items: flex-start; }
+.feature-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; margin-top: 1px; }
+.feature-mark svg { width: 12px; height: 12px; }
+.is-built .feature-mark { background: var(--pillar); color: #fff; }
+.is-planned .feature-mark { border: 1.5px dashed var(--border-strong); color: var(--text-3); }
+.feature-name { font-size: 14px; font-weight: 650; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.is-planned .feature-name { color: var(--text-2); }
+.feature-status { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-3); }
+.is-built .feature-status { background: var(--pillar-soft); color: var(--pillar-text); }
+.feature-detail { font-size: 12.5px; line-height: 1.45; color: var(--text-3); margin-top: 2px; }
+
+.onboarding-changes { border: 1.5px dashed var(--border-strong); border-radius: 20px; padding: 18px 20px; background: var(--surface-2); }
+.onboarding-changes h2 { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); }
+.onboarding-changes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: var(--text-2); }
+.onboarding-changes strong { color: var(--text); }
+
+.onboarding-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px max(24px, calc((100vw - 1080px) / 2 + 24px)) calc(14px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-top: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+.onboarding-count { font-size: 13px; font-weight: 700; color: var(--text-2); }
+
+.interest-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.interest-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 999px; font-size: 13px; font-weight: 650; background: var(--pillar-soft); color: var(--pillar-text); }
+.interest-chip svg { width: 15px; height: 15px; }
+.upcoming-list { margin-top: 10px; }
+.upcoming-list li > svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--text-3); }
+
+@media (max-width: 640px) {
+  .onboarding-top { padding: 12px 16px; }
+  .onboarding-main { padding: 28px 16px 130px; gap: 22px; }
+  .onboarding-intro h1 { font-size: 30px; }
+  .aspect-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .aspect-card { padding: 14px; }
+  .aspect-card .aspect-meta { display: none; }
+  .aspect-plans { grid-template-columns: 1fr; }
+  .onboarding-bar { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aspect-grid > *, .aspect-plans > * { animation: rise 0.45s var(--ease) both; }
+  .aspect-grid > :nth-child(n + 4), .aspect-plans > :nth-child(n + 3) { animation-delay: 60ms; }
+  .aspect-grid > :nth-child(n + 8) { animation-delay: 120ms; }
+  .aspect-grid > :nth-child(n + 12) { animation-delay: 180ms; }
+}

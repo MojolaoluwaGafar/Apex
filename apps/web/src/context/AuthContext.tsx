@@ -12,6 +12,8 @@ type AuthContextValue = {
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
+  /** Replaces the signed-in user after a server change (e.g. onboarding). */
+  updateUser: (user: AuthUser) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -88,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register: async (input) => {
         await registerRequest(input);
       },
+      updateUser: setUser,
       logout: () => {
         setUser(null);
         setToken(null);

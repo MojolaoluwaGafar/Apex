@@ -8,6 +8,8 @@ declare global {
         firstName: string;
         email: string;
         role: Role;
+        onboardedAt: Date | null;
+        interests: string[];
       };
     }
   }

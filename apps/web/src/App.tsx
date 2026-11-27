@@ -17,6 +17,7 @@ import { AreasProvider } from "./context/AreasProvider";
 import { AreaPage } from "./pages/AreaPage";
 import { ManageAreasPage } from "./pages/ManageAreasPage";
 import { NewAreaPage } from "./pages/NewAreaPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
 import { IconBolt } from "./components/icons";
 
 const PAGE_STORAGE_KEY = "apex.page";
@@ -62,6 +63,17 @@ function AppShell() {
       <LoginPage onSwitchToRegister={() => setAuthView("register")} />
     ) : (
       <RegisterPage onSwitchToLogin={() => setAuthView("login")} />
+    );
+  }
+
+  // Onboarding (D21) shows until it's finished or skipped, and again on request
+  // from Manage areas. It's full screen, outside the app shell.
+  const firstRun = !user.onboardedAt;
+  if (firstRun || page === "onboarding") {
+    return (
+      <AreasProvider>
+        <OnboardingPage redo={!firstRun} onDone={() => navigate(firstRun ? "dashboard" : "areas")} />
+      </AreasProvider>
     );
   }
 
