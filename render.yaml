@@ -5,7 +5,7 @@ services:
     name: apex
     runtime: node
     plan: free
-    branch: master
+    branch: onboarding
     healthCheckPath: /api/v1
     buildCommand: >-
       npm install -g pnpm@11.15.1 &&
