@@ -7,13 +7,16 @@ import { IconAlert, IconSettings, IconTrash, PageIcon } from "./icons";
 
 export function PageHeader({ title, subtitle, action, icon }: { title: string; subtitle?: string | undefined; action?: ReactNode; icon?: ReactNode }) {
   const page = useCurrentPage();
+  const glyph = icon ?? (isFixedPage(page) ? <PageIcon page={page} /> : <IconSettings />);
   return (
     <div className="page-header">
+      <div className="page-watermark" aria-hidden>
+        {glyph}
+      </div>
       <div className="page-header-main">
-        <div className="page-icon">
-          {icon ?? (isFixedPage(page) ? <PageIcon page={page} /> : <IconSettings />)}
-        </div>
+        <div className="page-icon">{glyph}</div>
         <div style={{ minWidth: 0 }}>
+          <div className="page-eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</div>
           <h1 className="page-title">{title}</h1>
           {subtitle && <div className="page-subtitle">{subtitle}</div>}
         </div>

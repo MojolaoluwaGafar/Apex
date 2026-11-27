@@ -127,8 +127,8 @@ export function AppLayout({ page, onNavigate, children }: { page: PageId; onNavi
           <div className="user-chip">
             <span className="avatar">{initial}</span>
             <div className="who">
-              <div style={{ fontSize: 13, fontWeight: 650 }}>{user?.firstName}</div>
-              <div style={{ fontSize: 11, color: "var(--text-3)" }}>{user?.email}</div>
+              <div className="who-name">{user?.firstName}</div>
+              <div className="who-email">{user?.email}</div>
             </div>
             <button type="button" className="icon-btn" onClick={logout} aria-label="Log out" title="Log out">
               <IconLogout />
@@ -141,10 +141,10 @@ export function AppLayout({ page, onNavigate, children }: { page: PageId; onNavi
         <header className="topbar">
           <Brand />
           <div style={{ display: "flex", gap: 4 }}>
-            <button type="button" className="icon-btn" style={{ color: "var(--text-2)" }} onClick={toggle} aria-label={themeLabel}>
+            <button type="button" className="icon-btn topbar-btn" onClick={toggle} aria-label={themeLabel}>
               <ThemeIcon />
             </button>
-            <button type="button" className="icon-btn" style={{ color: "var(--text-2)" }} onClick={logout} aria-label="Log out">
+            <button type="button" className="icon-btn topbar-btn" onClick={logout} aria-label="Log out">
               <IconLogout />
             </button>
           </div>
