@@ -18,3 +18,14 @@ export const registerSchema = z.object({
     .max(100, "Password must not exceed 100 characters"),
 });
 
+export const loginSchema = z.object({
+  email: z
+    .email("Please provide a valid email address")
+    .trim()
+    .toLowerCase(),
+
+  password: z
+    .string()
+    .min(1, "Password is required"),
+});
+

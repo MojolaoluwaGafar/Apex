@@ -1,0 +1,25 @@
+// Every token points at a CSS variable defined in index.css, so inline
+// styles follow the light/dark theme and the current page's pillar colour.
+export const colors = {
+  background: "var(--bg)",
+  surface: "var(--surface)",
+  surface2: "var(--surface-2)",
+  border: "var(--border)",
+  hairline: "var(--hairline)",
+  muted: "var(--surface-sunken)",
+  textPrimary: "var(--text)",
+  textSecondary: "var(--text-2)",
+  textMuted: "var(--text-3)",
+  inverse: "var(--inverse)",
+  onInverse: "var(--on-inverse)",
+  accent: "var(--accent)",
+  accentSoft: "var(--accent-soft)",
+  accentText: "var(--accent-text)",
+  pillar: "var(--pillar)",
+  pillarSoft: "var(--pillar-soft)",
+  pillarText: "var(--pillar-text)",
+  danger: "var(--danger)",
+  dangerSoft: "var(--danger-soft)",
+  success: "var(--success)",
+  successSoft: "var(--success-soft)",
+};

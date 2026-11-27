@@ -7,7 +7,7 @@ function isApiError(error: unknown): error is ApiError {
     error instanceof Error &&
     "statusCode" in error &&
     typeof (error as { statusCode?: unknown }).statusCode === "number"
-  );
+  ); 
 }
 
 export const errorHandler: ErrorRequestHandler = (

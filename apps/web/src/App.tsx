@@ -1,122 +1,96 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState } from "react";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { LoginPage } from "./pages/LoginPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { RunningPage } from "./pages/RunningPage";
+import { FootballPage } from "./pages/FootballPage";
+import { RecoveryPage } from "./pages/RecoveryPage";
+import { CodingPage } from "./pages/CodingPage";
+import { HabitsPage } from "./pages/HabitsPage";
+import { InsightsPage } from "./pages/InsightsPage";
+import { FinancePage } from "./pages/FinancePage";
+import { HealthPage } from "./pages/HealthPage";
+import { AppLayout } from "./components/AppLayout";
+import { isPageId, type PageId } from "./components/pages";
+import { AreasProvider } from "./context/AreasProvider";
+import { AreaPage } from "./pages/AreaPage";
+import { ManageAreasPage } from "./pages/ManageAreasPage";
+import { NewAreaPage } from "./pages/NewAreaPage";
+import { IconBolt } from "./components/icons";
 
-function App() {
-  const [count, setCount] = useState(0)
+const PAGE_STORAGE_KEY = "apex.page";
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+// Simple view switching (no router). The current page is remembered so a
+// refresh returns to it.
+function readStoredPage(): PageId {
+  try {
+    const stored = localStorage.getItem(PAGE_STORAGE_KEY);
+    return stored && isPageId(stored) ? stored : "dashboard";
+  } catch {
+    return "dashboard";
+  }
 }
 
-export default App
+function AppShell() {
+  const { user, isLoading } = useAuth();
+  const [authView, setAuthView] = useState<"login" | "register">("login");
+  const [page, setPage] = useState<PageId>(readStoredPage);
+
+  const navigate = (next: PageId) => {
+    setPage(next);
+    window.scrollTo({ top: 0 });
+    try {
+      localStorage.setItem(PAGE_STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="splash" role="status" aria-label="Loading">
+        <span className="brand-mark">
+          <IconBolt />
+        </span>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return authView === "login" ? (
+      <LoginPage onSwitchToRegister={() => setAuthView("register")} />
+    ) : (
+      <RegisterPage onSwitchToLogin={() => setAuthView("login")} />
+    );
+  }
+
+  return (
+    <AreasProvider>
+      <AppLayout page={page} onNavigate={navigate}>
+        {page === "dashboard" && <DashboardPage onNavigate={navigate} />}
+        {page === "running" && <RunningPage />}
+        {page === "football" && <FootballPage />}
+        {page === "recovery" && <RecoveryPage />}
+        {page === "coding" && <CodingPage />}
+        {page === "habits" && <HabitsPage />}
+        {page === "finance" && <FinancePage />}
+        {page === "health" && <HealthPage />}
+        {page === "insights" && <InsightsPage />}
+        {page === "areas" && <ManageAreasPage onNavigate={navigate} />}
+        {page === "new-area" && <NewAreaPage onNavigate={navigate} />}
+        {page.startsWith("area:") && <AreaPage key={page} areaId={page.slice(5)} onNavigate={navigate} />}
+      </AppLayout>
+    </AreasProvider>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppShell />
+    </AuthProvider>
+  );
+}
+
+export default App;

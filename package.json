@@ -7,7 +7,9 @@
     "build": "turbo build",
     "lint": "turbo lint",
     "format": "prettier --write .",
-    "check": "turbo check-types"
+    "check": "turbo check-types",
+    "test": "turbo test",
+    "tunnel": "cloudflared tunnel --no-autoupdate --url https://localhost:5173 --no-tls-verify"
   },
   "devDependencies": {
     "turbo": "^2.10.5"

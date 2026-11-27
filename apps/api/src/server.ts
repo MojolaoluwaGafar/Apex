@@ -1,8 +1,9 @@
 import "dotenv/config";
 import app from "./app.js";
 import prisma from "./database/prisma.js";
+import { env } from "./config/env.js";
 
-const PORT = Number(process.env.PORT) || 3000;
+const PORT = env.PORT;
 
 const startServer = async () => {
   try {

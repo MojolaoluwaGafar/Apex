@@ -1,10 +1,13 @@
-import express, { type Express} from "express";
-import apiRouter from "./modules/auth/index.js"
+import express, { type Express } from "express";
+import cors from "cors";
+import apiRouter from "./modules/index.js";
 import { errorHandler } from "./shared/middleware/errorHandler.js";
 
-const app : Express = express();
+const app: Express = express();
 
-app.use(express.json());
+app.use(cors());
+// Live-tracked runs carry a GPS trace, so allow larger bodies than the 100kb default.
+app.use(express.json({ limit: "2mb" }));
 
 app.get("/api/v1", (_req, res) => {
   res.status(200).json({

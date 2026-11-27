@@ -1,0 +1,183 @@
+# Apex: API reference
+
+Base URL: `http://localhost:3000/api/v1`. Every route except register and login needs `Authorization: Bearer <token>`.
+
+Success responses look like `{ "success": true, "message"?: string, "data": ... }`. Errors look like `{ "success": false, "message": string, "errors"?: ZodIssue[] }`.
+
+| Status | Meaning |
+|---|---|
+| 400 | Validation failed (`errors` lists the fields) |
+| 401 | Missing, invalid or expired token |
+| 404 | Not found, or not yours |
+| 503 | Claude advice requested but not configured |
+
+Dates are `YYYY-MM-DD` and are stored as UTC days. List endpoints marked *range* accept `?from=YYYY-MM-DD&to=YYYY-MM-DD`.
+
+## Standard CRUD
+
+Resources marked **CRUD** support:
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/<resource>` | Your items, newest date first |
+| POST | `/<resource>` | Create. Returns 201 |
+| PATCH | `/<resource>/:id` | Partial update |
+| DELETE | `/<resource>/:id` | Returns `{ id }` |
+
+## Auth
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/auth/register` | `firstName`, `email`, `password` (8+ chars) | The user (201) |
+| POST | `/auth/login` | `email`, `password` | `{ token, user }` |
+| GET | `/auth/me` | | The user |
+
+## Tasks
+
+`GET /tasks`, `POST /tasks` (`title`, `dueDate?`), `PATCH /tasks/:id` (`title?`, `done?`, `dueDate?`), `DELETE /tasks/:id`.
+
+## Running: `/runs` (CRUD, range)
+
+Body: `date`, `distanceKm` (> 0), `durationSec` (int > 0), `effort?` (1–10), `route?`, `weather?`, `shoe?`, `notes?`, `routePoints?`.
+
+`routePoints` is the GPS trace from live tracking: an array of `[lat, lng, secondsFromStart]`, at most 20,000 points. `GET /runs` leaves it out to keep the list small and adds `hasRoute: boolean` to each run instead. Fetch the trace with `GET /runs/:id/route`, which returns `{ routePoints }` (an empty array for runs logged by hand). JSON bodies are limited to 2 MB to fit long traces.
+
+`GET /runs/stats` returns `{ weekKm, monthKm, totalKm, totalRuns, avgPaceSecPerKm, longestRunKm, records: { fiveK, tenK } }`. Records are in seconds, projected from the average pace of runs at least that long.
+
+## Football
+
+**`/football/sessions` (CRUD, range).** Body: `date`, `type` (`TRAINING` | `MATCH`), `minutes`, plus optional `position`, `opponent`, `goals`, `assists`, `chances`, `tackles`, `rating` (1–10), `coachFeedback`, `clipUrl`, `notes`.
+
+`GET /football/sessions/stats` returns `{ sessionsThisWeek, trainingSessions, matches, matchMinutes, goals, assists, chances, tackles, avgRating, contributionsPer90 }`. Per-90 figures count matches only.
+
+**`/football/progress` (CRUD).** Body: `club`, `stage` (`CONTACTED` | `TRIAL` | `OFFER` | `SIGNED` | `REJECTED`), `date`, `notes?`.
+
+## Recovery
+
+**`/recovery/wellness` (range).** One log per day.
+- `POST` creates or updates the log for `date`. Body: `date`, plus optional `sleepHours`, `weightKg`, `waterL`, `calories`, `mood` (1–5), `notes`.
+- `PATCH /:id` and `DELETE /:id` work as standard CRUD.
+- `GET /recovery/wellness/stats` returns `{ last7Days: { avgSleepHours, avgWaterL, avgMood, daysLogged }, latestWeight }`.
+
+**`/recovery/workouts` (range).** Workouts with exercises and sets ([D20](Decisions.md#d20-workouts-log-exercises-and-sets-against-a-static-library-2026-11-27)). Weights are kg.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/recovery/workouts?from=&to=` | Newest first. Each workout has `exercises[]` in order, each with `name`, `muscleGroup`, `measure`, `sets[]`, `summary` (`workingSets`, `topWeightKg`, `topWeightReps`, `best1RMKg`, `volumeKg`, `totalReps`, `bestReps`, `bestDurationSec`) and `records`: the personal records this workout set by beating every earlier session (`heaviest`, `best1RM`, `bestVolume`, `mostReps`, `longestHold`). |
+| GET | `/recovery/workouts/:id` | Same shape. |
+| POST | `/recovery/workouts` | `date`, `type` (`STRENGTH` \| `MOBILITY` \| `CONDITIONING`), `title`, `durationMin`, `notes?`, `setting?` (`GYM` \| `HOME`), `routineKey?`, `exercises?: [{ exerciseKey, notes?, sets: [{ reps?, weightKg?, durationSec?, warmup? }] }]` (up to 30 exercises, 1–20 sets each). Sets must fit the exercise: `weight_reps` needs reps and weight, `reps` needs reps (weight = added load), `time` needs `durationSec` and no reps. `HOME` workouts accept bodyweight, dumbbell and kettlebell exercises and reject other kit (400). A workout started from a routine takes the routine's setting by default. Without `exercises` it's a plain log, as before. |
+| PATCH | `/recovery/workouts/:id` | Any field; sending `exercises` replaces the whole list. Switching to `HOME` is checked against the stored exercises. |
+| DELETE | `/recovery/workouts/:id` | Deletes its exercises and sets. |
+| GET | `/recovery/library?setting=&muscleGroup=` | `{ exercises, routines }`, the static library. `setting=HOME` returns only home-friendly exercises (bodyweight, dumbbells, kettlebell) and home routines. |
+| GET | `/recovery/exercises` | Exercises the user has logged, most recent first: `{ exerciseKey, name, muscleGroup, measure, sessions, lastDate, records }`. |
+| GET | `/recovery/exercises/:key` | `{ exercise, history (oldest first, one summary per workout, with the records it set), records }`. 404 for an unknown key. Warm-up sets never count. The 1RM is an Epley estimate from sets of 1–12 reps. |
+
+## Coding: `/coding` (CRUD, range)
+
+Body: `date`, `hours`, plus optional `project`, `commits`, `featuresCompleted`, `bugsFixed`, `concepts`, `notes`.
+
+`GET /coding/stats` returns `{ weekHours, weekCommits, totalHours, totalSessions, commits, featuresCompleted, bugsFixed, topProjects: [{ project, hours }] }`.
+
+## Habits & goals
+
+**`/habits` (CRUD).** Body: `name`, `targetPerWeek?` (1–7, default 7), `areaId?` (one of your areas, or `null` to unlink). `PATCH` also accepts `archived`. Linking to another user's area, or an archived one, returns 404.
+- `GET /habits?areaId=` lists only the habits linked to that area.
+- `GET /habits` returns active habits, each with `streak`, `longestStreak`, `thisWeek` and `recent`. `recent` is the list of check-in dates from the last 14 days.
+- `POST /habits/:id/toggle` takes `{ date? }` (default today) and checks the habit off for that day, or un-checks it. It returns `{ habitId, date, done }`.
+
+**`/goals` (CRUD).** Weekly goals.
+- `GET /goals?week=YYYY-MM-DD` returns the goals for the week containing that date. The default is the current week. Add `&areaId=` to list only one area's goals.
+- Body: `title`, `weekStart?`, `areaId?` (same rules as habits). `PATCH` accepts `title`, `done`, `areaId`.
+- `POST` takes `title` and `weekStart?`. `weekStart` is snapped to that week's Monday.
+- `PATCH` takes `title?` and `done?`.
+
+## Dashboard
+
+`GET /dashboard/summary` returns:
+
+```jsonc
+{
+  "today": { "tasksCompleted", "tasksTotal", "runKm", "footballSessions", "codingHours",
+             "habitsDone", "habitsTotal", "sleepHours", "mood",
+             "spentThisMonth": { "currency", "amountMinor" } | null, "medsDue", "medsTaken" },
+  "weeklyProgress": { "runningKm", "footballSessions", "codingHours", "habitCheckIns", "goalsDone", "goalsTotal" },
+  "streaks": [{ "name", "days" }],
+  "topRecommendations": [/* first 3 coach recommendations */]
+}
+```
+
+## Analytics
+
+`GET /analytics/overview?weeks=12` (2–52) returns:
+- `weeks`: one entry per week, oldest first, each `{ weekStart, runKm, footballSessions, codingHours, avgSleep, habitCheckIns }`.
+- `correlations`: each `{ id, label, n, r, strength, enoughData, areaId? }`. `r` is a Pearson coefficient, `null` until at least 5 days have both measures logged. Pairs that involve a hidden built-in area are left out. Each metric of a visible custom area is paired with sleep and with mood (`id` = `area-<metricId>-sleepHours` / `-mood`, with `areaId` set); for sum and yes/no metrics a day without entries counts as 0.
+
+## Coach
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/coach/recommendations` | `{ recommendations: [{ id, pillar, severity, title, detail, areaId?, areaName?, color? }], claudeAvailable }`. `severity` is `warning`, `info` or `positive`. `pillar` is `area` for custom areas, with the area fields set. |
+| POST | `/coach/advice` | `{ advice, model }`, where `advice` is Markdown written by Claude. Returns 503 when `ANTHROPIC_API_KEY` isn't set. Uses API credits. |
+
+Generic rules for custom areas (spec-areas 4.7), at most 3 per area: weekly target missed last week, behind pace this week (sum and yes/no metrics), over a less-is-better limit, a 3-week slide of at least 20%, a daily-target streak that just broke, target met 3 full weeks running (only weeks with entries count), and an area that has gone quiet for 7 days after 4+ active days in the 3 weeks before (which replaces the others for that area). Weeks before a metric existed don't count unless entries were back-logged into them.
+
+## Finance: `/finance`
+
+A personal money tracker ([D15](Decisions.md#d15-finance-and-health-are-software-first-partnership-second-2026-11-27), [D16](Decisions.md#d16-money-is-integer-minor-units-and-balances-are-derived-2026-11-27)). No real money moves. **All amounts are integer minor units** (kobo, cents) in the account's currency: `amountMinor: 250050` is NGN 2,500.50. Records carry `provider` (`MANUAL`) and `externalId`; non-manual records return 409 on edit.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/finance/summary?month=YYYY-MM` | Default: this month (UTC). `{ month, currencies: [{ currency, netWorthMinor, incomeMinor, expenseMinor, netMinor, spending: [{ categoryId, name, color, spentMinor }] }], budgets: [...] }`. Transfers count as neither income nor spending. |
+| GET | `/finance/accounts?archived=true` | Each with `balanceMinor` (posted) and `pendingMinor`. |
+| POST | `/finance/accounts` | `name`, `type` (`CASH`, `CHECKING`, `SAVINGS`, `CREDIT_CARD`, `INVESTMENT`, `LOAN`, `OTHER`), `currency` (3 letters), `openingBalanceMinor?` (negative for money owed). Up to 30 active accounts. |
+| PATCH | `/finance/accounts/:id` | `name`, `type`, `openingBalanceMinor`, `currency` (409 once it has transactions). |
+| POST | `/finance/accounts/:id/archive` | |
+| DELETE | `/finance/accounts/:id` | 409 if it has transactions: archive it instead. |
+| GET / POST / PATCH / DELETE | `/finance/categories` | `name`, `kind` (`INCOME` \| `EXPENSE`), `color` (hex). 15 defaults are created on first use. Deleting one leaves its transactions uncategorised and removes its budgets. |
+| GET | `/finance/transactions?accountId=&categoryId=&from=&to=&limit=` | Newest first, `limit` 1–500 (default 100). `accountId` matches either side of a transfer. |
+| POST | `/finance/transactions` | `kind` (`INCOME`, `EXPENSE`, `TRANSFER`), `accountId`, `amountMinor` (> 0), `date`, `description`, `categoryId?` (must match the kind), `transferAccountId` (transfers only; same currency, different account), `status?` (`POSTED` default, or `PENDING`), `notes?`. |
+| PATCH / DELETE | `/finance/transactions/:id` | PATCH: `amountMinor`, `date`, `description`, `categoryId`, `status`, `notes`. |
+| GET | `/finance/budgets?month=` | Each `{ categoryName, currency, amountMinor, spentMinor, remainingMinor, ratio, over }`. |
+| POST | `/finance/budgets` | `categoryId` (expense), `amountMinor`, `currency`. Monthly; posting again for the same category and currency replaces the amount. |
+| PATCH / DELETE | `/finance/budgets/:id` | |
+| GET / POST / PATCH / DELETE | `/finance/goals` | `name`, `targetMinor`, `currency`, `savedMinor?`, `targetDate?`, `accountId?` (same currency). Progress is the linked account's balance, or `savedMinor`. PATCH also takes `archived`. Responses add `progressMinor`, `ratio`, `reached`. |
+
+## Health: `/health`
+
+A personal health log ([D15](Decisions.md#d15-finance-and-health-are-software-first-partnership-second-2026-11-27), [D17](Decisions.md#d17-health-is-a-log-not-advice-and-apex-stores-no-medical-files-2026-11-27)), not connected to any provider and never interpreting readings.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/health/summary` | `{ medsToday: { due, taken, active }, nextAppointment, latestVitals (one per type), symptoms7d: { entries, top } }` |
+| GET | `/health/medications?archived=true` | Each with `today: { due, taken, doses }` and `adherence7d: { due, taken, ratio }`. Extra doses on one day don't cover another. |
+| POST / PATCH / DELETE | `/health/medications` | `name`, `dosage?`, `instructions?`, `timesPerDay` (0 = as needed, max 12), `startDate` (default today), `endDate?`, `prescriber?`. PATCH takes `archived` to stop tracking. |
+| POST | `/health/medications/:id/doses` | `{ date?, status? (TAKEN \| SKIPPED), note? }` |
+| DELETE | `/health/doses/:id` | |
+| CRUD | `/health/symptoms` (range) | `date`, `name`, `severity` (1–10), `notes?`. Several a day are fine. |
+| CRUD | `/health/vitals?type=&from=&to=` | `type` (`BLOOD_PRESSURE`, `HEART_RATE`, `BLOOD_GLUCOSE`, `TEMPERATURE`, `OXYGEN_SATURATION`, `RESPIRATORY_RATE`), `value`, `value2` (blood pressure only: diastolic), `unit?` (default per type; glucose `mmol/L` or `mg/dL`, temperature `°C` or `°F`), `measuredAt?`. Readings outside plausible ranges are rejected as typos; edits are re-checked. |
+| CRUD | `/health/appointments?when=upcoming\|past` | `title`, `providerName?`, `location?`, `startsAt`, `status?` (`SCHEDULED`, `COMPLETED`, `CANCELLED`), `notes?`. Sorted by time. |
+| CRUD | `/health/documents` | `title`, `type` (`LAB_RESULT`, `PRESCRIPTION`, `REPORT`, `IMAGING`, `VACCINATION`, `INSURANCE`, `OTHER`), `date`, `issuer?`, `url?` (http/https only), `notes?`. Metadata only; no file upload. |
+
+## Areas: `/areas`, `/entries`
+
+The user's pillars ([spec](spec-areas.md)). Built-in areas (`running`, `football`, `recovery`, `coding`, `habits`, `finance`, `health`) are created on first use. Built-ins added in a later release are placed after the user's existing order. They can be hidden (D14) and reordered, but not edited. Hidden built-ins get no coach recommendations.
+
+| Method | Path | Body / returns |
+|---|---|---|
+| GET | `/areas` | Active areas in order, each with its active `metrics`. `?archived=true` includes archived ones. |
+| GET | `/areas/templates` | `{ templates, icons, colors }` for the "Add an area" gallery |
+| GET | `/areas/summary` | Dashboard tiles: each visible custom area with its first metric's `today`, `week`, `targetProgress`, `streak` |
+| POST | `/areas` | `templateKey?`, `name`, `icon`, `color`, `purpose?`, `metrics?` (omit to use the template's). At most 20 custom areas. |
+| PATCH | `/areas/:id` | Custom: `name?`, `icon?`, `color?`, `purpose?`. Built-in: `hidden` only. |
+| POST | `/areas/reorder` | `{ ids }` in the new order |
+| POST | `/areas/:id/archive` | Archives a custom area (history kept) |
+| GET | `/areas/:id/stats` | Per metric: `today`, `week`, `targetProgress { value, target, period, met }`, `streak`, 12 `weeks`, `totalEntries` |
+| POST | `/areas/:id/metrics` | `name`, `type`, `unit?`, `direction?`, `combine?` (defaults by type), `targetValue?` + `targetPeriod?` (both or neither). At most 10 per area. |
+| PATCH | `/areas/:id/metrics/:metricId` | Same fields except `type` |
+| DELETE | `/areas/:id/metrics/:metricId` | Archives the metric (entries kept) |
+| GET | `/entries` | `?areaId=` or `?metricId=`, plus `from`/`to`. Newest first, at most 200. |
+| POST | `/entries` | `metricId`, `date`, `value`, `note?`. Values are checked by type: ratings 1–10, yes/no 0 or 1, counts whole numbers, nothing negative. |
+| PATCH / DELETE | `/entries/:id` | Edit or delete one entry |
+
+Every nested route checks that the area, metric or entry belongs to the caller and returns 404 otherwise.
+

@@ -2,6 +2,10 @@ import { createApiError } from "../../shared/errors/ApiError.js";
 import bcrypt from "bcrypt";
 import prisma from "../../database/prisma.js";
 import type { RegisterInput } from "./auth.types.js";
+import { createAccessToken } from "./auth.tokens.js";
+import type { LoginInput } from "./auth.types.js";
+
+
 const SALT_ROUNDS = 12;
 
 export const registerUser = async ({
@@ -34,3 +38,31 @@ export const registerUser = async ({
     },
   });
 };
+
+export async function loginUser({ email, password }: LoginInput) {
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (!user) {
+    throw createApiError(401, "Invalid email or password");
+  }
+
+  const passwordMatches = await bcrypt.compare(password, user.password);
+
+  if (!passwordMatches) {
+    throw createApiError(401, "Invalid email or password");
+  }
+
+  const token = createAccessToken(user.id);
+
+  return {
+    token,
+    user: {
+      id: user.id,
+      firstName: user.firstName,
+      email: user.email,
+      role: user.role,
+    },
+  };
+}

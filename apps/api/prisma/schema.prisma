@@ -12,12 +12,698 @@ enum Role {
 }
 
 model User {
-  id        String   @id @default(cuid())
+  id        String @id @default(cuid())
   firstName String
-  email     String   @unique
+  email     String @unique
   password  String
-  role      Role     @default(USER)
+  role      Role   @default(USER)
+
+  tasks               Task[]
+  runs                Run[]
+  footballSessions    FootballSession[]
+  clubProgress        ClubProgress[]
+  wellnessLogs        WellnessLog[]
+  workouts            Workout[]
+  workoutExercises    WorkoutExercise[]
+  codingSessions      CodingSession[]
+  habits              Habit[]
+  goals               Goal[]
+  areas               Area[]
+  areaEntries         Entry[]
+  financeAccounts     FinanceAccount[]
+  financeCategories   FinanceCategory[]
+  financeTransactions FinanceTransaction[]
+  budgets             Budget[]
+  savingsGoals        SavingsGoal[]
+  medications         Medication[]
+  medicationDoses     MedicationDose[]
+  symptomLogs         SymptomLog[]
+  vitalReadings       VitalReading[]
+  appointments        Appointment[]
+  healthDocuments     HealthDocument[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Task {
+  id      String    @id @default(cuid())
+  title   String
+  done    Boolean   @default(false)
+  dueDate DateTime?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─── Sprint 3: Running ───────────────────────────────────────────────
+
+model Run {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date
+  distanceKm  Float
+  durationSec Int
+  effort      Int? // 1–10 perceived effort
+  route       String?
+  weather     String?
+  shoe        String?
+  notes       String?
+  /// GPS trace from live tracking: [[lat, lng, secondsFromStart], ...]
+  routePoints Json?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+// ─── Sprint 4: Football ──────────────────────────────────────────────
+
+enum FootballSessionType {
+  TRAINING
+  MATCH
+}
+
+model FootballSession {
+  id            String              @id @default(cuid())
+  date          DateTime            @db.Date
+  type          FootballSessionType
+  minutes       Int
+  position      String?
+  opponent      String?
+  goals         Int                 @default(0)
+  assists       Int                 @default(0)
+  chances       Int                 @default(0)
+  tackles       Int                 @default(0)
+  rating        Float? // 1–10 self/coach rating
+  coachFeedback String?
+  clipUrl       String?
+  notes         String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+enum ClubStage {
+  CONTACTED
+  TRIAL
+  OFFER
+  SIGNED
+  REJECTED
+}
+
+model ClubProgress {
+  id    String    @id @default(cuid())
+  club  String
+  stage ClubStage
+  date  DateTime  @db.Date
+  notes String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+// ─── Strength & recovery ─────────────────────────────────────────────
+
+model WellnessLog {
+  id         String   @id @default(cuid())
+  date       DateTime @db.Date
+  sleepHours Float?
+  weightKg   Float?
+  waterL     Float?
+  calories   Int?
+  mood       Int? // 1–5
+  notes      String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+}
+
+enum WorkoutType {
+  STRENGTH
+  MOBILITY
+  CONDITIONING
+}
+
+/// Where a workout happened. HOME workouts only accept exercises that need no
+/// equipment (D20). Null for older workouts logged before this existed.
+enum WorkoutSetting {
+  GYM
+  HOME
+}
+
+model Workout {
+  id          String          @id @default(cuid())
+  date        DateTime        @db.Date
+  type        WorkoutType
+  title       String
+  durationMin Int
+  notes       String?
+  setting     WorkoutSetting?
+  /// Library routine it was started from, if any (workouts.catalog.ts).
+  routineKey  String?
+
+  exercises WorkoutExercise[]
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+/// One exercise done in a workout. `exerciseKey` points at the static
+/// exercise library (D20), not a table. `userId` is copied from the workout
+/// (it never changes) so per-exercise progress is one indexed query.
+model WorkoutExercise {
+  id          String  @id @default(cuid())
+  exerciseKey String
+  position    Int
+  notes       String?
+
+  workoutId String
+  workout   Workout      @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets      WorkoutSet[]
+
+  @@index([workoutId])
+  @@index([userId, exerciseKey])
+}
+
+/// One set. Which fields are filled depends on the exercise's measure:
+/// weight and reps, reps (weight = added load), or a timed hold.
+model WorkoutSet {
+  id          String  @id @default(cuid())
+  position    Int
+  reps        Int?
+  weightKg    Float?
+  durationSec Int?
+  warmup      Boolean @default(false)
+
+  workoutExerciseId String
+  workoutExercise   WorkoutExercise @relation(fields: [workoutExerciseId], references: [id], onDelete: Cascade)
+
+  @@index([workoutExerciseId])
+}
+
+// ─── Coding & career ─────────────────────────────────────────────────
+
+model CodingSession {
+  id                String   @id @default(cuid())
+  date              DateTime @db.Date
+  hours             Float
+  project           String?
+  commits           Int      @default(0)
+  featuresCompleted Int      @default(0)
+  bugsFixed         Int      @default(0)
+  concepts          String? // what was learned
+  notes             String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+// ─── Sprint 5: Habits & goals ────────────────────────────────────────
+
+model Habit {
+  id            String     @id @default(cuid())
+  name          String
+  targetPerWeek Int        @default(7)
+  archived      Boolean    @default(false)
+  logs          HabitLog[]
+
+  // Optional link to an area (spec-areas 4.5). Deleting the area unlinks it.
+  areaId String?
+  area   Area?   @relation(fields: [areaId], references: [id], onDelete: SetNull)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([areaId])
+}
+
+model HabitLog {
+  id   String   @id @default(cuid())
+  date DateTime @db.Date
+
+  habitId String
+  habit   Habit  @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([habitId, date])
+}
+
+model Goal {
+  id        String   @id @default(cuid())
+  title     String
+  weekStart DateTime @db.Date // Monday (UTC) of the week the goal belongs to
+  done      Boolean  @default(false)
+
+  areaId String?
+  area   Area?   @relation(fields: [areaId], references: [id], onDelete: SetNull)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, weekStart])
+  @@index([areaId])
+}
+
+// ── Areas (user-defined pillars) — see docs/spec-areas.md ──────────────
+
+enum AreaKind {
+  BUILTIN
+  CUSTOM
+}
+
+enum MetricType {
+  NUMBER
+  DURATION
+  COUNT
+  BOOLEAN
+  RATING
+}
+
+enum MetricDirection {
+  HIGHER_BETTER
+  LOWER_BETTER
+}
+
+enum Combine {
+  SUM
+  AVERAGE
+  LATEST
+  ANY
+}
+
+enum TargetPeriod {
+  DAY
+  WEEK
+}
+
+/// A pillar of the user's life. Built-in areas (running, football…) are one row
+/// per user that only carries visibility and order; their data lives in the
+/// specialised modules. Custom areas track generic metrics.
+model Area {
+  id          String    @id @default(cuid())
+  kind        AreaKind
+  builtinKey  String? // running | football | recovery | coding | habits
+  templateKey String? // template the area was created from, e.g. "language"
+  name        String
+  icon        String
+  color       String
+  purpose     String?
+  position    Int       @default(0)
+  hidden      Boolean   @default(false)
+  archivedAt  DateTime?
+
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  metrics Metric[]
+  goals   Goal[]
+  habits  Habit[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, builtinKey])
+  @@index([userId, position])
+}
+
+model Metric {
+  id           String          @id @default(cuid())
+  name         String
+  type         MetricType
+  unit         String?
+  direction    MetricDirection @default(HIGHER_BETTER)
+  combine      Combine
+  targetValue  Float?
+  targetPeriod TargetPeriod?
+  position     Int             @default(0)
+  archivedAt   DateTime?
+
+  areaId  String
+  area    Area    @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  entries Entry[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([areaId, position])
+}
+
+/// One logged value. Several per metric per day are allowed and combined by
+/// the metric's `combine` rule (Decisions D12).
+model Entry {
+  id    String   @id @default(cuid())
+  date  DateTime @db.Date
+  value Float
+  note  String?
+
+  metricId String
+  metric   Metric @relation(fields: [metricId], references: [id], onDelete: Cascade)
+  userId   String // denormalised for owner scoping and fast per-user queries
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([metricId, date])
+  @@index([userId, date])
+}
+
+// ── Finance (D15, D16): a personal money tracker, not a wallet ─────────
+// Amounts are integer minor units (cents, kobo) in the account's currency.
+// Balances are computed from transactions, never stored (D5). `provider` and
+// `externalId` are where a real ledger partner's records will plug in; today
+// everything is MANUAL (entered by the user).
+
+enum LedgerProvider {
+  MANUAL
+}
+
+enum FinanceAccountType {
+  CASH
+  CHECKING
+  SAVINGS
+  CREDIT_CARD
+  INVESTMENT
+  LOAN
+  OTHER
+}
+
+enum TransactionKind {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum TransactionStatus {
+  PENDING
+  POSTED
+}
+
+enum CategoryKind {
+  INCOME
+  EXPENSE
+}
+
+model FinanceAccount {
+  id                  String             @id @default(cuid())
+  name                String
+  type                FinanceAccountType
+  currency            String // ISO 4217, e.g. "NGN", "USD"
+  openingBalanceMinor BigInt             @default(0) // negative for money owed (cards, loans)
+  provider            LedgerProvider     @default(MANUAL)
+  externalId          String?
+  archivedAt          DateTime?
+
+  userId       String
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions FinanceTransaction[] @relation("TransactionAccount")
+  transfersIn  FinanceTransaction[] @relation("TransferTarget")
+  savingsGoals SavingsGoal[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model FinanceCategory {
+  id         String       @id @default(cuid())
+  name       String
+  kind       CategoryKind
+  color      String
+  archivedAt DateTime?
+
+  userId       String
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions FinanceTransaction[]
+  budgets      Budget[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, kind, name])
+}
+
+model FinanceTransaction {
+  id          String            @id @default(cuid())
+  kind        TransactionKind
+  amountMinor BigInt // always positive; `kind` gives the direction
+  date        DateTime          @db.Date
+  description String
+  notes       String?
+  status      TransactionStatus @default(POSTED)
+  provider    LedgerProvider    @default(MANUAL)
+  externalId  String?
+
+  accountId         String
+  account           FinanceAccount   @relation("TransactionAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  // TRANSFER only: the account the money goes to (same currency).
+  transferAccountId String?
+  transferAccount   FinanceAccount?  @relation("TransferTarget", fields: [transferAccountId], references: [id], onDelete: Cascade)
+  categoryId        String?
+  category          FinanceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+  @@index([accountId])
+  @@index([transferAccountId])
+}
+
+/// A monthly spending limit for one expense category, in one currency.
+model Budget {
+  id          String @id @default(cuid())
+  amountMinor BigInt
+  currency    String
+
+  categoryId String
+  category   FinanceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, categoryId, currency])
+}
+
+model SavingsGoal {
+  id          String    @id @default(cuid())
+  name        String
+  targetMinor BigInt
+  currency    String
+  // Progress: the linked account's balance if set, otherwise savedMinor.
+  savedMinor  BigInt    @default(0)
+  targetDate  DateTime? @db.Date
+  archivedAt  DateTime?
+
+  accountId String?
+  account   FinanceAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// ── Health (D15, D17): a personal health log, not a medical service ────
+// `provider` / `externalId` are where a real clinic, pharmacy or device
+// integration will plug in; today everything is MANUAL.
+
+enum HealthProvider {
+  MANUAL
+}
+
+enum DoseStatus {
+  TAKEN
+  SKIPPED
+}
+
+enum VitalType {
+  BLOOD_PRESSURE
+  HEART_RATE
+  BLOOD_GLUCOSE
+  TEMPERATURE
+  OXYGEN_SATURATION
+  RESPIRATORY_RATE
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum HealthDocumentType {
+  LAB_RESULT
+  PRESCRIPTION
+  REPORT
+  IMAGING
+  VACCINATION
+  INSURANCE
+  OTHER
+}
+
+model Medication {
+  id           String         @id @default(cuid())
+  name         String
+  dosage       String? // free text, e.g. "500 mg"
+  instructions String? // e.g. "with food"
+  timesPerDay  Int            @default(1) // 0 = as needed
+  startDate    DateTime       @db.Date
+  endDate      DateTime?      @db.Date
+  prescriber   String?
+  archivedAt   DateTime?
+  provider     HealthProvider @default(MANUAL)
+  externalId   String?
+
+  userId String
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doses  MedicationDose[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model MedicationDose {
+  id      String     @id @default(cuid())
+  date    DateTime   @db.Date
+  takenAt DateTime   @default(now())
+  status  DoseStatus @default(TAKEN)
+  note    String?
+
+  medicationId String
+  medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([medicationId, date])
+  @@index([userId, date])
+}
+
+model SymptomLog {
+  id       String   @id @default(cuid())
+  date     DateTime @db.Date
+  name     String
+  severity Int // 1–10
+  notes    String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+model VitalReading {
+  id         String         @id @default(cuid())
+  type       VitalType
+  value      Float // systolic for blood pressure
+  value2     Float? // diastolic for blood pressure
+  unit       String
+  measuredAt DateTime
+  notes      String?
+  provider   HealthProvider @default(MANUAL)
+  externalId String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, type, measuredAt])
+}
+
+model Appointment {
+  id           String            @id @default(cuid())
+  title        String
+  providerName String? // the clinic or doctor, as text
+  location     String?
+  startsAt     DateTime
+  status       AppointmentStatus @default(SCHEDULED)
+  notes        String?
+  provider     HealthProvider    @default(MANUAL)
+  externalId   String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, startsAt])
+}
+
+/// Metadata and an optional link only; Apex does not store the files (D17).
+model HealthDocument {
+  id         String             @id @default(cuid())
+  title      String
+  type       HealthDocumentType
+  date       DateTime           @db.Date
+  issuer     String?
+  url        String?
+  notes      String?
+  provider   HealthProvider     @default(MANUAL)
+  externalId String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
 }
