@@ -19,6 +19,7 @@ import { AreaPage } from "./pages/AreaPage";
 import { ManageAreasPage } from "./pages/ManageAreasPage";
 import { NewAreaPage } from "./pages/NewAreaPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { AchievementsPage } from "./pages/AchievementsPage";
 import { IconBolt } from "./components/icons";
 
 const PAGE_STORAGE_KEY = "apex.page";
@@ -92,6 +93,7 @@ function AppShell() {
         {page === "health" && <HealthPage />}
         {page === "jobs" && <JobsPage />}
         {page === "insights" && <InsightsPage />}
+        {page === "achievements" && <AchievementsPage />}
         {page === "areas" && <ManageAreasPage onNavigate={navigate} />}
         {page === "new-area" && <NewAreaPage onNavigate={navigate} />}
         {page.startsWith("area:") && <AreaPage key={page} areaId={page.slice(5)} onNavigate={navigate} />}

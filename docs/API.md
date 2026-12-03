@@ -119,6 +119,14 @@ Body: `date`, `hours`, plus optional `project`, `commits`, `featuresCompleted`, 
 - `POST` takes `title` and `weekStart?`. `weekStart` is snapped to that week's Monday.
 - `PATCH` takes `title?` and `done?`.
 
+## Achievements: `/achievements`
+
+`GET /achievements` returns everything derived from what you've logged; nothing is stored ([D25](Decisions.md#d25-points-streak-badges-and-challenges-are-one-shared-achievement-layer-not-per-pillar-2026-11-28)).
+- `points`, `badgePoints`, `goalPoints`, and `level` (`{ level, from, to, progress }`). Level n starts at 25·(n−1)² points.
+- `badges[]`: `{ key, name, pillar, unit, value, tier (0–3), tierName, next, progress, points }`. Bronze is worth 10, silver 25, gold 50 (cumulative). Badges for hidden pillars are left out until earned.
+- `challenges[]`: up to three `{ key, pillar, title, reason, accepted }`, suggested from last week. To accept one, `POST /goals` with its `title`; `accepted` is true once this week has a goal with that title.
+- `weekStart`: Monday of the current week.
+
 ## Dashboard
 
 `GET /dashboard/summary` returns:

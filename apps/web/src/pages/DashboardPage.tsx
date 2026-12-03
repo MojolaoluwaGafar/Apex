@@ -14,10 +14,14 @@ import { areasApi, formatMetricValue } from "../api/areas";
 import { formatMoneyShort } from "../utils/money";
 import { Card, Columns, Empty, ErrorText } from "../components/ui";
 import { RecommendationList } from "../components/Recommendations";
-import { AreaIcon, IconArrowRight, IconFlame, IconList, IconPlus, IconSparkles, IconX } from "../components/icons";
+import { achievementsApi } from "../api/achievements";
+import { BadgeRow, ChallengeList, LevelBar } from "../features/achievements/parts";
+import { featuredBadge } from "../features/achievements/badges";
+import { AreaIcon, IconArrowRight, IconFlame, IconList, IconPlus, IconSparkles, IconTrophy, IconX } from "../components/icons";
 
 const loadTasks = (token: string) => listTasks(token);
 const loadAreaSummary = (token: string) => areasApi.summary(token);
+const loadAchievements = (token: string) => achievementsApi.get(token);
 
 const todayLabel = () => new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 
@@ -74,6 +78,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => vo
   const tasks = useResource(loadTasks);
   const { areas } = useAreas();
   const areaSummary = useResource(loadAreaSummary);
+  const achievements = useResource(loadAchievements);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [isAddingTask, setIsAddingTask] = useState(false);
 
@@ -292,6 +297,26 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => vo
                 </button>
               </form>
             </Card>
+
+            {achievements.data && (
+              <Card
+                title="Achievements"
+                icon={<IconTrophy />}
+                aside={
+                  <button type="button" onClick={() => onNavigate("achievements")} className="link">
+                    All badges <IconArrowRight />
+                  </button>
+                }
+              >
+                <LevelBar a={achievements.data} />
+                {(() => {
+                  const b = featuredBadge(achievements.data.badges);
+                  return b ? <BadgeRow b={b} /> : null;
+                })()}
+                <h3 className="card-subtitle">This week's challenges</h3>
+                <ChallengeList challenges={achievements.data.challenges} onChange={() => void Promise.all([achievements.reload(), summary.reload()])} />
+              </Card>
+            )}
 
             <Card title="Streaks" icon={<IconFlame />}>
               {s && s.streaks.length > 0 ? (

@@ -143,6 +143,16 @@ export const IconSparkles = () => (
   </Svg>
 );
 
+export const IconTrophy = () => (
+  <Svg>
+    <path d="M8 21h8" />
+    <path d="M12 17v4" />
+    <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
+    <path d="M17 6h2a2 2 0 0 1 0 4h-2.3" />
+    <path d="M7 6H5a2 2 0 0 0 0 4h2.3" />
+  </Svg>
+);
+
 export const IconAlert = () => (
   <Svg>
     <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />

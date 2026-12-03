@@ -14,6 +14,7 @@ import financeRouter from "./finance/finance.routes.js";
 import healthRouter from "./health/health.routes.js";
 import onboardingRouter from "./onboarding/onboarding.routes.js";
 import jobsRouter from "./jobs/jobs.routes.js";
+import achievementsRouter from "./achievements/achievements.routes.js";
 
 const apiRouter = Router();
 
@@ -34,5 +35,6 @@ apiRouter.use("/finance", financeRouter);
 apiRouter.use("/health", healthRouter);
 apiRouter.use("/onboarding", onboardingRouter);
 apiRouter.use("/jobs", jobsRouter);
+apiRouter.use("/achievements", achievementsRouter);
 
 export default apiRouter;
