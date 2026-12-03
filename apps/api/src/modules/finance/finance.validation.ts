@@ -28,6 +28,8 @@ export const updateAccountSchema = z
 export const createCategorySchema = z.object({ name, kind: z.enum(["INCOME", "EXPENSE"]), color });
 export const updateCategorySchema = z.object({ name: name.optional(), color: color.optional() }).strict();
 
+const counterparty = z.string().trim().min(1).max(120);
+
 export const createTransactionSchema = z
   .object({
     kind: z.enum(["INCOME", "EXPENSE", "TRANSFER"]),
@@ -39,12 +41,23 @@ export const createTransactionSchema = z
     transferAccountId: z.string().min(1).nullable().optional(),
     status: z.enum(["PENDING", "POSTED"]).optional(),
     notes: z.string().trim().max(1000).optional(),
+    counterparty: counterparty.optional(),
+    // Money sent to someone else's account: an expense filed under "Transfers out".
+    transferOut: z.boolean().optional(),
   })
   .refine((t) => (t.kind === "TRANSFER") === Boolean(t.transferAccountId), {
     message: "Transfers need a destination account; income and expenses don't take one",
     path: ["transferAccountId"],
   })
-  .refine((t) => t.kind !== "TRANSFER" || !t.categoryId, { message: "Transfers don't have a category", path: ["categoryId"] });
+  .refine((t) => t.kind !== "TRANSFER" || !t.categoryId, { message: "Transfers don't have a category", path: ["categoryId"] })
+  .refine((t) => t.kind !== "TRANSFER" || !t.counterparty, {
+    message: "A transfer between your own accounts has no other party",
+    path: ["counterparty"],
+  })
+  .refine((t) => !t.transferOut || (t.kind === "EXPENSE" && Boolean(t.counterparty)), {
+    message: "Sending money out needs who it went to",
+    path: ["counterparty"],
+  });
 
 export const updateTransactionSchema = z
   .object({
@@ -54,6 +67,7 @@ export const updateTransactionSchema = z
     categoryId: z.string().min(1).nullable().optional(),
     status: z.enum(["PENDING", "POSTED"]).optional(),
     notes: z.string().trim().max(1000).nullable().optional(),
+    counterparty: counterparty.nullable().optional(),
   })
   .strict();
 

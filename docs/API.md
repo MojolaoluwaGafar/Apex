@@ -163,8 +163,9 @@ A personal money tracker ([D15](Decisions.md#d15-finance-and-health-are-software
 | DELETE | `/finance/accounts/:id` | 409 if it has transactions: archive it instead. |
 | GET / POST / PATCH / DELETE | `/finance/categories` | `name`, `kind` (`INCOME` \| `EXPENSE`), `color` (hex). 15 defaults are created on first use. Deleting one leaves its transactions uncategorised and removes its budgets. |
 | GET | `/finance/transactions?accountId=&categoryId=&from=&to=&limit=` | Newest first, `limit` 1–500 (default 100). `accountId` matches either side of a transfer. |
-| POST | `/finance/transactions` | `kind` (`INCOME`, `EXPENSE`, `TRANSFER`), `accountId`, `amountMinor` (> 0), `date`, `description`, `categoryId?` (must match the kind), `transferAccountId` (transfers only; same currency, different account), `status?` (`POSTED` default, or `PENDING`), `notes?`. |
-| PATCH / DELETE | `/finance/transactions/:id` | PATCH: `amountMinor`, `date`, `description`, `categoryId`, `status`, `notes`. |
+| POST | `/finance/transactions` | `kind` (`INCOME`, `EXPENSE`, `TRANSFER`), `accountId`, `amountMinor` (> 0), `date`, `description`, `categoryId?` (must match the kind), `transferAccountId` (transfers only; same currency, different account), `counterparty?` (who it went to or came from: a bank, person or shop, up to 120 characters; not allowed on a transfer between your own accounts), `transferOut?` (money sent to someone else: needs `kind: EXPENSE` and a `counterparty`; files it under a "Transfers out" expense category, created on first use), `status?` (`POSTED` default, or `PENDING`), `notes?`. |
+| PATCH / DELETE | `/finance/transactions/:id` | PATCH: `amountMinor`, `date`, `description`, `categoryId`, `counterparty` (or `null`), `status`, `notes`. |
+| GET | `/finance/counterparties` | Up to 30 banks, people and shops you've used, most recent first, each once (form suggestions). |
 | GET | `/finance/budgets?month=` | Each `{ categoryName, currency, amountMinor, spentMinor, remainingMinor, ratio, over }`. |
 | POST | `/finance/budgets` | `categoryId` (expense), `amountMinor`, `currency`. Monthly; posting again for the same category and currency replaces the amount. |
 | PATCH / DELETE | `/finance/budgets/:id` | |

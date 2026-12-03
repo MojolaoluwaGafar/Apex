@@ -7,12 +7,14 @@ import { Card, Columns, Empty, EntryList, EntryRow, ErrorText, Field, FormGrid, 
 import { IconInfo, IconTarget } from "../components/icons";
 import { COMMON_CURRENCIES, formatMoney, formatMoneyShort, parseMoney } from "../utils/money";
 import { formatDay, todayInput } from "../utils/format";
+import { SOMEONE_ELSE, buildTxnInput, flowLabel, isSendingOut } from "../features/finance/txnForm";
 
 const loadSummary = (t: string) => financeApi.summary(t);
 const loadAccounts = (t: string) => financeApi.accounts.list(t);
 const loadCategories = (t: string) => financeApi.categories.list(t);
 const loadTxns = (t: string) => financeApi.transactions.list(t, "?limit=40");
 const loadGoals = (t: string) => financeApi.goals.list(t);
+const loadParties = (t: string) => financeApi.counterparties(t);
 
 const KIND_LABEL: Record<TxnKind, string> = { EXPENSE: "Spent", INCOME: "Received", TRANSFER: "Moved" };
 
@@ -43,7 +45,7 @@ export function FinancePage() {
   const categories = useResource(loadCategories);
   const txns = useResource(loadTxns);
   const goals = useResource(loadGoals);
-  const refresh = () => Promise.all([summary.reload(), accounts.reload(), txns.reload(), goals.reload()]);
+  const refresh = () => Promise.all([summary.reload(), accounts.reload(), txns.reload(), goals.reload(), categories.reload()]);
 
   const accountList = useMemo(() => accounts.data ?? [], [accounts.data]);
   const currencies = summary.data?.currencies ?? [];
@@ -127,7 +129,7 @@ export function FinancePage() {
                             meta={[
                               formatDay(t.date),
                               KIND_LABEL[t.kind],
-                              t.kind === "TRANSFER" ? `${acct?.name ?? "?"} → ${to?.name ?? "?"}` : acct?.name,
+                              flowLabel(t, acct?.name, to?.name),
                               cat?.name,
                               t.status === "PENDING" ? "pending" : null,
                             ]
@@ -271,39 +273,58 @@ function AccountsCard({ accounts, onDone }: { accounts: FinanceAccount[]; onDone
 function TransactionForm({ accounts, categories, onDone }: { accounts: FinanceAccount[]; categories: { id: string; name: string; kind: string }[]; onDone: () => Promise<unknown> }) {
   const { token } = useAuth();
   const [kind, setKind] = useState<TxnKind>("EXPENSE");
-  const [form, setForm] = useState({ accountId: accounts[0]?.id ?? "", to: "", amount: "", categoryId: "", date: todayInput(), description: "" });
+  const [form, setForm] = useState({ accountId: accounts[0]?.id ?? "", to: "", party: "", amount: "", categoryId: "", date: todayInput(), description: "" });
   const { busy, error, setError, run } = useAction();
+  const parties = useResource(loadParties);
   const account = accounts.find((a) => a.id === form.accountId) ?? accounts[0];
   const targets = accounts.filter((a) => a.id !== account?.id && a.currency === account?.currency);
   const cats = categories.filter((c) => c.kind === kind);
+  const sendingOut = isSendingOut({ kind, to: form.to });
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!token || !account) return;
     const amountMinor = parseMoney(form.amount, account.currency);
     if (!amountMinor || amountMinor <= 0) return setError("Enter an amount above 0, e.g. 4500 or 4500.50");
-    if (kind === "TRANSFER" && !form.to) return setError("Pick the account the money goes to.");
-    const ok = await run(() =>
-      financeApi.transactions.create(token, {
-        kind,
-        accountId: account.id,
-        amountMinor,
-        date: form.date,
-        description: form.description.trim() || (kind === "TRANSFER" ? "Transfer" : (cats.find((c) => c.id === form.categoryId)?.name ?? KIND_LABEL[kind])),
-        ...(kind === "TRANSFER" ? { transferAccountId: form.to } : form.categoryId ? { categoryId: form.categoryId } : {}),
-      }),
-    );
+    const built = buildTxnInput({
+      ...form,
+      kind,
+      accountId: account.id,
+      amountMinor,
+      fallback: cats.find((c) => c.id === form.categoryId)?.name ?? KIND_LABEL[kind],
+    });
+    if ("error" in built) return setError(built.error);
+    const ok = await run(() => financeApi.transactions.create(token, built.input));
     if (ok) {
-      setForm({ ...form, amount: "", description: "" });
-      await onDone();
+      setForm({ ...form, amount: "", description: "", party: "" });
+      await Promise.all([onDone(), parties.reload()]);
     }
   };
+
+  const accountSelect = (
+    <select value={account?.id ?? ""} onChange={(e) => setForm({ ...form, accountId: e.target.value, to: "" })}>
+      {accounts.map((a) => (
+        <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>
+      ))}
+    </select>
+  );
+  // Free text with suggestions from banks, people and shops you've used before.
+  const partyInput = (placeholder: string, required = false) => (
+    <>
+      <input value={form.party} onChange={(e) => setForm({ ...form, party: e.target.value })} placeholder={placeholder} list="txn-parties" maxLength={120} required={required} autoComplete="off" />
+      <datalist id="txn-parties">
+        {(parties.data ?? []).map((p) => (
+          <option key={p} value={p} />
+        ))}
+      </datalist>
+    </>
+  );
 
   return (
     <>
       <div className="segmented" role="radiogroup" aria-label="Type">
         {(["EXPENSE", "INCOME", "TRANSFER"] as const).map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => { setKind(k); setForm({ ...form, categoryId: "" }); }}>
+          <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => { setKind(k); setForm({ ...form, categoryId: "", to: "" }); }}>
             {k === "EXPENSE" ? "Expense" : k === "INCOME" ? "Income" : "Transfer"}
           </button>
         ))}
@@ -312,23 +333,35 @@ function TransactionForm({ accounts, categories, onDone }: { accounts: FinanceAc
         <Field label={`Amount${account ? ` (${account.currency})` : ""}`}>
           <input required inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="0.00" autoFocus={false} />
         </Field>
-        <Field label={kind === "TRANSFER" ? "From" : "Account"}>
-          <select value={account?.id ?? ""} onChange={(e) => setForm({ ...form, accountId: e.target.value, to: "" })}>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>
-            ))}
-          </select>
-        </Field>
-        {kind === "TRANSFER" ? (
-          <Field label="To">
-            <select value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })}>
-              <option value="">{targets.length ? "Choose an account" : `No other ${account?.currency ?? ""} account`}</option>
-              {targets.map((a) => (
-                <option key={a.id} value={a.id}>{a.name}</option>
-              ))}
-            </select>
-          </Field>
+        {kind === "INCOME" ? (
+          <>
+            <Field label="From">{partyInput("Employer, bank or person (optional)")}</Field>
+            <Field label="To">{accountSelect}</Field>
+          </>
         ) : (
+          <>
+            <Field label="From">{accountSelect}</Field>
+            {kind === "EXPENSE" ? (
+              <Field label="To">{partyInput("Shop, bank or person (optional)")}</Field>
+            ) : (
+              <Field label="To">
+                <select value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })}>
+                  <option value="">Choose where it goes</option>
+                  {targets.length > 0 && (
+                    <optgroup label="Your accounts">
+                      {targets.map((a) => (
+                        <option key={a.id} value={a.id}>{a.name}</option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <option value={SOMEONE_ELSE}>Someone else…</option>
+                </select>
+              </Field>
+            )}
+          </>
+        )}
+        {sendingOut && <Field label="Bank or person">{partyInput("e.g. GTBank – Tunde", true)}</Field>}
+        {kind !== "TRANSFER" && (
           <Field label="Category">
             <select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })}>
               <option value="">None</option>
@@ -342,9 +375,10 @@ function TransactionForm({ accounts, categories, onDone }: { accounts: FinanceAc
           <input type="date" value={form.date} max={todayInput()} onChange={(e) => setForm({ ...form, date: e.target.value || todayInput() })} />
         </Field>
         <Field label="Description" wide>
-          <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder={kind === "INCOME" ? "e.g. November salary" : kind === "EXPENSE" ? "e.g. Shoprite" : "e.g. Monthly savings"} maxLength={200} />
+          <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder={kind === "INCOME" ? "e.g. November salary" : kind === "EXPENSE" ? "e.g. Weekly shop" : sendingOut ? "e.g. Rent share" : "e.g. Monthly savings"} maxLength={200} />
         </Field>
-        <SubmitRow busy={busy} label={kind === "EXPENSE" ? "Add expense" : kind === "INCOME" ? "Add income" : "Add transfer"} error={error} />
+        {sendingOut && <p className="form-note">Counts as spending, under “Transfers out”.</p>}
+        <SubmitRow busy={busy} label={kind === "EXPENSE" ? "Add expense" : kind === "INCOME" ? "Add income" : sendingOut ? "Record money sent" : "Add transfer"} error={error} />
       </FormGrid>
     </>
   );

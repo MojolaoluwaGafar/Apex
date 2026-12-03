@@ -27,6 +27,18 @@ export async function ensureDefaultCategories(userId: string) {
   await prisma.financeCategory.createMany({ data: DEFAULT_CATEGORIES.map((c) => ({ ...c, userId })), skipDuplicates: true });
 }
 
+/** The "Transfers out" expense category, created the first time someone sends money out. */
+export async function transfersOutCategoryId(userId: string): Promise<string> {
+  const c = await prisma.financeCategory.upsert({
+    where: { userId_kind_name: { userId, kind: "EXPENSE", name: TRANSFERS_OUT } },
+    update: { archivedAt: null },
+    create: { userId, kind: "EXPENSE", name: TRANSFERS_OUT, color: "#64748b" },
+  });
+  return c.id;
+}
+
+export const TRANSFERS_OUT = "Transfers out";
+
 // ── Ownership (anything not yours reads as "not found") ───────────────
 
 export async function ownedAccount(userId: string, id: string) {

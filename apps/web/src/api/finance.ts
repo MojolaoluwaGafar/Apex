@@ -30,6 +30,8 @@ export type FinanceTxn = Sourced & {
   amountMinor: number;
   date: string;
   description: string;
+  /** Who the money went to or came from (a bank, person or shop), if given. */
+  counterparty: string | null;
   notes: string | null;
   status: "PENDING" | "POSTED";
 };
@@ -42,6 +44,9 @@ export type TxnInput = {
   description: string;
   categoryId?: string;
   transferAccountId?: string;
+  counterparty?: string;
+  /** Money sent to someone else's account: filed as an expense under "Transfers out". */
+  transferOut?: boolean;
   notes?: string;
 };
 
@@ -106,6 +111,7 @@ export const financeApi = {
   categories: {
     list: (token: string) => apiRequest<FinanceCategory[]>("/finance/categories", { token }),
   },
+  counterparties: (token: string) => apiRequest<string[]>("/finance/counterparties", { token }),
   transactions: {
     list: (token: string, query = "") => apiRequest<FinanceTxn[]>(`/finance/transactions${query}`, { token }),
     create: (token: string, body: TxnInput) => apiRequest<FinanceTxn>("/finance/transactions", { method: "POST", token, body }),

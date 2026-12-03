@@ -498,6 +498,9 @@ model FinanceTransaction {
   amountMinor BigInt // always positive; `kind` gives the direction
   date        DateTime          @db.Date
   description String
+  // Who the money went to or came from (a bank, person or shop), as typed.
+  // Not an account of yours; bank sync (Mono, D28) can fill it too.
+  counterparty String?
   notes       String?
   status      TransactionStatus @default(POSTED)
   provider    LedgerProvider    @default(MANUAL)

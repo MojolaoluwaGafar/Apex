@@ -132,6 +132,44 @@ describe("finance API", () => {
     expect(after[0]).toMatchObject({ spentMinor: 0, over: false });
   });
 
+  it("records money sent to, or received from, someone else's bank", async () => {
+    const u = await user("Sender");
+    const kuda = (await api().post("/api/v1/finance/accounts").set(u.auth).send({ name: "Kuda", type: "CHECKING", currency: "NGN", openingBalanceMinor: 2_000_000 }).expect(201)).body.data;
+    const tx = (body: object) => api().post("/api/v1/finance/transactions").set(u.auth).send({ accountId: kuda.id, date: isoDay(), description: "x", ...body });
+
+    // Sent out: an expense to a named party, filed under "Transfers out" (created on first use).
+    const sent = (await tx({ kind: "EXPENSE", amountMinor: 500_000, counterparty: " GTBank – Tunde ", transferOut: true }).expect(201)).body.data;
+    expect(sent.counterparty).toBe("GTBank – Tunde");
+    const cats = (await api().get("/api/v1/finance/categories").set(u.auth).expect(200)).body.data;
+    const out = cats.find((c: { name: string }) => c.name === "Transfers out");
+    expect(out).toMatchObject({ kind: "EXPENSE" });
+    expect(sent.categoryId).toBe(out.id);
+    // Sending again reuses the same category.
+    expect((await tx({ kind: "EXPENSE", amountMinor: 100_000, counterparty: "Mum", transferOut: true }).expect(201)).body.data.categoryId).toBe(out.id);
+    // Received from someone: income with who it came from.
+    await tx({ kind: "INCOME", amountMinor: 300_000, counterparty: "Acme Ltd" }).expect(201);
+
+    const summary = (await api().get("/api/v1/finance/summary").set(u.auth).expect(200)).body.data;
+    expect(summary.currencies[0]).toMatchObject({ expenseMinor: 600_000, incomeMinor: 300_000 });
+    expect(summary.currencies[0].spending[0]).toMatchObject({ name: "Transfers out", spentMinor: 600_000 });
+
+    // Suggestions: most recent first, each name once.
+    const names = (await api().get("/api/v1/finance/counterparties").set(u.auth).expect(200)).body.data;
+    expect(new Set(names)).toEqual(new Set(["GTBank – Tunde", "Mum", "Acme Ltd"]));
+    expect(names).toHaveLength(3);
+
+    // Rules: no party on a transfer between your own accounts; sending out needs a party.
+    const savings = (await api().post("/api/v1/finance/accounts").set(u.auth).send({ name: "Savings", type: "SAVINGS", currency: "NGN" }).expect(201)).body.data;
+    await tx({ kind: "TRANSFER", amountMinor: 100, transferAccountId: savings.id, counterparty: "Someone" }).expect(400);
+    await tx({ kind: "EXPENSE", amountMinor: 100, transferOut: true }).expect(400);
+    await tx({ kind: "INCOME", amountMinor: 100, counterparty: "X", transferOut: true }).expect(400);
+
+    // The party can be corrected or cleared.
+    const fixed = (await api().patch(`/api/v1/finance/transactions/${sent.id}`).set(u.auth).send({ counterparty: "GTBank – Tunde A." }).expect(200)).body.data;
+    expect(fixed.counterparty).toBe("GTBank – Tunde A.");
+    expect((await api().patch(`/api/v1/finance/transactions/${sent.id}`).set(u.auth).send({ counterparty: null }).expect(200)).body.data.counterparty).toBeNull();
+  });
+
   it("rejects bad transactions", async () => {
     const u = await user("Careful");
     const cats = (await api().get("/api/v1/finance/categories").set(u.auth).expect(200)).body.data;

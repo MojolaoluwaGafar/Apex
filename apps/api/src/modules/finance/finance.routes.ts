@@ -34,6 +34,7 @@ import {
   monthSummary,
   ownedAccount,
   ownedBudget,
+  transfersOutCategoryId,
   ownedCategory,
   ownedGoal,
   ownedTransaction,
@@ -155,6 +156,19 @@ async function checkCategory(userId: string, categoryId: string | null | undefin
   if (category.kind !== kind) throw createApiError(400, `That's ${category.kind === "INCOME" ? "an income" : "an expense"} category`);
 }
 
+// Banks, people and shops you've sent money to or received it from, most recent first.
+financeRouter.get("/counterparties", async (req, res) => {
+  const userId = requireUserId(req);
+  const rows = await prisma.financeTransaction.findMany({
+    where: { userId, counterparty: { not: null } },
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    distinct: ["counterparty"],
+    select: { counterparty: true },
+    take: 30,
+  });
+  send(res, 200, rows.map((r) => r.counterparty));
+});
+
 financeRouter.get("/transactions", async (req, res) => {
   const userId = requireUserId(req);
   const q = listTransactionsSchema.parse(req.query);
@@ -186,12 +200,14 @@ financeRouter.post("/transactions", async (req, res) => {
     if (target.currency !== account.currency) throw createApiError(400, "Transfers must be between accounts in the same currency");
   }
   await checkCategory(userId, input.categoryId, input.kind);
+  const categoryId = input.categoryId ?? (input.transferOut ? await transfersOutCategoryId(userId) : null);
   const txn = await prisma.financeTransaction.create({
     data: {
       kind: input.kind,
       accountId: account.id,
       transferAccountId: input.transferAccountId ?? null,
-      categoryId: input.categoryId ?? null,
+      categoryId,
+      counterparty: input.counterparty ?? null,
       amountMinor: BigInt(input.amountMinor),
       date: startOfDayUTC(input.date),
       description: input.description,

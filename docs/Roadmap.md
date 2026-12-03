@@ -61,6 +61,8 @@ Early testers (friends, girlfriend) gave feedback: first-time navigation was har
 
 None of the above is built yet — this section records the decisions so the next build round has a clear, agreed scope instead of adding more one at a time.
 
+**From phone testing (2026-12-03), built:** Finance's add-transaction form now always reads From → To. Expenses and income can name the other party (a shop, bank, employer or person; suggested from past entries), and a transfer can go to **someone else** instead of one of your accounts. Money sent to someone else counts as spending, under a "Transfers out" category (`FinanceTransaction.counterparty`, plus `transferOut` on create).
+
 ## Mobile app and bank linking (mobile in progress, 2026-12-03)
 
 Two asks, both building on things already in motion:

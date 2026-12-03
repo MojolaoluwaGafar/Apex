@@ -23,7 +23,7 @@ PostgreSQL through Prisma 7 (`apps/api/prisma/schema.prisma`) with the `@prisma/
 | `Metric` | Something tracked in a custom area | `type` (`NUMBER`/`DURATION`/`COUNT`/`BOOLEAN`/`RATING`), `unit?`, `direction`, `combine` (`SUM`/`AVERAGE`/`LATEST`/`ANY`), `targetValue?` + `targetPeriod?` (`DAY`/`WEEK`), `position`, `archivedAt?` |
 | `FinanceAccount` | Where money lives (D16) | `type`, `currency` (ISO 4217), `openingBalanceMinor` (BIGINT), `provider` (`MANUAL`), `externalId?`, `archivedAt?`. Balance is derived, never stored |
 | `FinanceCategory` | Income or expense category | `name`, `kind`, `color`. Unique on `(userId, kind, name)`; 15 defaults on first use |
-| `FinanceTransaction` | Money in, out or between accounts | `kind` (`INCOME`/`EXPENSE`/`TRANSFER`), `amountMinor` (BIGINT, positive), `date`, `accountId`, `transferAccountId?`, `categoryId?` (SET NULL), `status` (`PENDING`/`POSTED`), `provider`, `externalId?` |
+| `FinanceTransaction` | Money in, out or between accounts | `kind` (`INCOME`/`EXPENSE`/`TRANSFER`), `amountMinor` (BIGINT, positive), `date`, `accountId`, `transferAccountId?`, `categoryId?` (SET NULL), `counterparty?` (who it went to or came from, as typed), `status` (`PENDING`/`POSTED`), `provider`, `externalId?` |
 | `Budget` | Monthly limit for an expense category | `categoryId`, `currency`, `amountMinor`. Unique on `(userId, categoryId, currency)` |
 | `SavingsGoal` | Something to save for | `targetMinor`, `savedMinor`, `currency`, `targetDate?`, `accountId?` (progress follows that account) |
 | `Medication` | Something taken regularly or as needed (D17) | `name`, `dosage?`, `timesPerDay` (0 = as needed), `startDate`, `endDate?`, `archivedAt?`, `provider`, `externalId?` |
@@ -61,6 +61,7 @@ Every pillar table has `userId` → `User` with **`onDelete: Cascade`** and an i
 | `20261127094848_add_workout_exercises` | `WorkoutSetting` enum, `Workout.setting` and `routineKey`, `WorkoutExercise` and `WorkoutSet` |
 | `20261127131223_add_onboarding` | `User.onboardedAt` and `User.interests` |
 | `20261127151524_add_jobs` | `JobStage`, `JobWorkMode`, `InterviewKind`, `InterviewOutcome` enums; `JobApplication`, `JobStageChange`, `JobInterview`, `JobContact` |
+| `20261203210608_add_transaction_counterparty` | `FinanceTransaction.counterparty` |
 
 ```bash
 cd apps/api
