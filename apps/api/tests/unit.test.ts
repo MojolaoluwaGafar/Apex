@@ -8,6 +8,7 @@ import { buildRecommendations, type CoachContext } from "../src/modules/coach/co
 import * as areaStats from "../src/modules/areas/areas.stats.js";
 import { buildAreaRecommendations, type CoachArea, type CoachMetric } from "../src/modules/coach/coach.areaRules.js";
 import { areaCorrelations } from "../src/modules/analytics/analytics.calc.js";
+import { AREA_COLORS, AREA_ICONS, AREA_TEMPLATES, findTemplate } from "../src/modules/areas/areas.catalog.js";
 
 const day = (key: string) => new Date(`${key}T00:00:00.000Z`);
 
@@ -302,5 +303,34 @@ describe("area correlations", () => {
     const ids = computeCorrelations([], new Set(["football"])).map((c) => c.id);
     expect(ids).not.toContain("sleep-football");
     expect(ids).toContain("sleep-mood");
+  });
+});
+
+describe("area templates", () => {
+  it("are well formed: known icon and colour, unique metric names, targets with a value", () => {
+    for (const t of AREA_TEMPLATES) {
+      expect(AREA_ICONS).toContain(t.icon);
+      expect(AREA_COLORS).toContain(t.color);
+      const names = t.metrics.map((m) => m.name);
+      expect(new Set(names).size, t.key).toBe(names.length);
+      for (const m of t.metrics) if (m.targetPeriod) expect(m.targetValue, `${t.key}/${m.name}`).toBeGreaterThan(0);
+    }
+  });
+
+  it("Nutrition owns calories (D24)", () => {
+    expect(findTemplate("nutrition")!.metrics.map((m) => m.name)).toContain("Calories");
+  });
+
+  it("Study & certifications is formal study only, not coding practice or job hunting", () => {
+    const study = findTemplate("career")!;
+    expect(study.name).toBe("Study & certifications");
+    expect(study.metrics.map((m) => m.name)).toEqual(["Study time", "Modules finished", "Practice-test score", "Certificates earned"]);
+  });
+
+  it("Leisure & balance counts screen time as lower-is-better against a daily cap", () => {
+    const screen = findTemplate("leisure")!.metrics.find((m) => m.name === "Screen time")!;
+    expect(screen).toMatchObject({ direction: "LOWER_BETTER", targetValue: 120, targetPeriod: "DAY" });
+    expect(areaStats.meetsTarget(90, 120, "LOWER_BETTER")).toBe(true);
+    expect(areaStats.meetsTarget(150, 120, "LOWER_BETTER")).toBe(false);
   });
 });

@@ -172,15 +172,19 @@ export const AREA_TEMPLATES: AreaTemplate[] = [
   },
   {
     key: "career",
-    name: "Career & study",
+    // Formal study only: courses, exams, certifications. Day-to-day coding
+    // practice is the Coding pillar and job hunting is Jobs (2026-11-28 audit).
+    // The key stays "career" so areas made from it keep their link.
+    name: "Study & certifications",
     icon: "briefcase",
     color: "#4f46e5",
-    purpose: "Grow my skills and move my career forward",
-    description: "Focused work, study time and applications sent.",
+    purpose: "Earn the qualifications I'm working towards",
+    description: "Study time, modules finished, practice-test scores and certificates earned.",
     metrics: [
-      { name: "Deep work", type: "DURATION", unit: "min", targetValue: 600, targetPeriod: "WEEK" },
-      { name: "Study", type: "DURATION", unit: "min", targetValue: 180, targetPeriod: "WEEK" },
-      { name: "Applications sent", type: "COUNT" },
+      { name: "Study time", type: "DURATION", unit: "min", targetValue: 300, targetPeriod: "WEEK" },
+      { name: "Modules finished", type: "COUNT" },
+      { name: "Practice-test score", type: "NUMBER", unit: "%", combine: "AVERAGE" },
+      { name: "Certificates earned", type: "COUNT" },
     ],
   },
   {
@@ -222,6 +226,22 @@ export const AREA_TEMPLATES: AreaTemplate[] = [
     metrics: [
       { name: "Creative time", type: "DURATION", unit: "min", targetValue: 120, targetPeriod: "WEEK" },
       { name: "Pieces finished", type: "COUNT" },
+    ],
+  },
+  {
+    // Not an entertainment hub: rest you choose, as a burnout signal. Insights
+    // already sets every custom metric against sleep and mood (Recovery).
+    key: "leisure",
+    name: "Leisure & balance",
+    icon: "sparkles",
+    color: "#d97706",
+    purpose: "Rest on purpose so I don't burn out",
+    description: "Downtime, hobbies, screen time and how rested you feel.",
+    metrics: [
+      { name: "Downtime", type: "DURATION", unit: "min", targetValue: 420, targetPeriod: "WEEK" },
+      { name: "Hobbies", type: "DURATION", unit: "min" },
+      { name: "Screen time", type: "DURATION", unit: "min", direction: "LOWER_BETTER", targetValue: 120, targetPeriod: "DAY" },
+      { name: "Felt rested", type: "RATING" },
     ],
   },
 ];

@@ -46,9 +46,9 @@ Early testers (friends, girlfriend) gave feedback: first-time navigation was har
 
 **Found and fixed:**
 - Nutrition (template) duplicated the wellness log's `calories` field (D10). Nutrition now owns food/calorie tracking; the wellness log drops that field ([D24](Decisions.md#d24-nutrition-owns-food-and-calories-the-wellness-log-drops-that-field-2026-11-28)). **Built 2026-12-04:** existing calorie logs moved into a Nutrition area, not dropped.
-- Career & study (template) overlapped with both Coding & career and Jobs. Keeping it, narrowed to formal study and certifications — distinct from day-to-day coding practice and job hunting.
+- Career & study (template) overlapped with both Coding & career and Jobs. Keeping it, narrowed to formal study and certifications — distinct from day-to-day coding practice and job hunting. **Built 2026-12-04:** renamed Study & certifications (study time, modules finished, practice-test score, certificates earned); see [D32](Decisions.md#d32-study--certifications-replaces-career--study-leisure--balance-is-a-template-2026-12-04).
 - The four templates added for onboarding breadth (D21) — Career & study, Relationships, Nutrition, Creativity — are confirmed as genuinely wanted, not filler, now that Nutrition and Career & study have a clear, non-overlapping purpose.
-- The sheer number of pillars and templates (9 built-ins, 10 templates) is itself likely part of the "hard to navigate at first" feedback, independent of any single screen's design. Onboarding (D21) already scopes what's visible to what a user actually picks; worth a follow-up pass on navigation itself once the items below are built, rather than cutting pillars that are genuinely wanted.
+- The sheer number of pillars and templates (9 built-ins, 11 templates since Leisure & balance) is itself likely part of the "hard to navigate at first" feedback, independent of any single screen's design. Onboarding (D21) already scopes what's visible to what a user actually picks; worth a follow-up pass on navigation itself once the items below are built, rather than cutting pillars that are genuinely wanted.
 
 **New directions, from the feedback:**
 - **Notifications & reminders** — a shared service, not a per-pillar feature. See [D26](Decisions.md#d26-notifications-and-reminders-are-one-shared-service-2026-11-28).
@@ -56,7 +56,7 @@ Early testers (friends, girlfriend) gave feedback: first-time navigation was har
 - **Weekly challenges** — suggested challenges from the same achievement engine, layered on the existing weekly goals, not a new data model (D25).
 - **Finance, PiggyVest-style savings** — an enhancement to the existing `SavingsGoal` (D16), not a new pillar: locked/fixed-term savings and auto-save rules on top of what's there.
 - **Education** — already mostly covered (Coding resources, D18; the Reading template; the planned Learn tab, phase 3 below). No new pillar; prioritise phase 3 instead of building a fourth overlapping thing.
-- **Entertainment** — reframed as a **Leisure & balance** area template: downtime, hobbies and screen time, tied to Recovery as a burnout-prevention signal, not a feature-rich entertainment hub. Uses the existing generic area engine; no new pillar or model.
+- **Entertainment** — reframed as a **Leisure & balance** area template: downtime, hobbies and screen time, tied to Recovery as a burnout-prevention signal, not a feature-rich entertainment hub. Uses the existing generic area engine; no new pillar or model. **Built 2026-12-04** ([D32](Decisions.md#d32-study--certifications-replaces-career--study-leisure--balance-is-a-template-2026-12-04)).
 - **AI assistant** — staged: first a more proactive, conversational Coach; later a real cross-pillar chat assistant. See [D27](Decisions.md#d27-the-ai-assistant-is-staged-evolve-the-coach-then-a-cross-pillar-chat-2026-11-28).
 
 None of the above is built yet — this section records the decisions so the next build round has a clear, agreed scope instead of adding more one at a time.
@@ -122,7 +122,7 @@ A new built-in pillar, not a sub-feature of Coding & career ([D22](Decisions.md#
 
 A full-screen first-run flow ([D21](Decisions.md#d21-onboarding-picks-life-aspects-and-every-aspect-is-a-built-in-or-a-template-2026-11-27)):
 
-1. **Pick** from 19 life aspects: 9 backed by built-in modules (Running, Football, Gym & home workouts, Sleep & recovery, Health, Money, Coding, Job search, Habits & goals) and 10 backed by area templates (Reading, Language, Music, Faith, Mindfulness, Writing, Career & study, Relationships, Nutrition, Creativity).
+1. **Pick** from 20 life aspects: 9 backed by built-in modules (Running, Football, Gym & home workouts, Sleep & recovery, Health, Money, Coding, Job search, Habits & goals) and 11 backed by area templates (Reading, Language, Music, Faith, Mindfulness, Writing, Study & certifications, Relationships, Nutrition, Creativity, Leisure & balance).
 2. **Review** each picked aspect's features, marked ready or coming soon, and what will change (new areas, built-ins hidden or shown again), then start.
 
 Picked built-ins are shown and the rest hidden (data kept). Picked template aspects become custom areas with the template's metrics. Every existing account sees it once on its next login; "Skip for now" leaves areas as they are. Manage areas has a **Your interests** card with the picks, every planned feature for them, and **Change interests** to rerun it.

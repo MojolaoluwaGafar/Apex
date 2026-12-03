@@ -170,10 +170,14 @@ export const ASPECTS: Aspect[] = [
   fromTemplate("faith", "Faith", "Prayer, scripture and reflection.", "faith", [...areaEngine("prayers and scripture time"), learnTab]),
   fromTemplate("mindfulness", "Mindfulness", "Meditation and a calmer head.", "mindfulness", [...areaEngine("meditation time"), learnTab, planned("Guided timer", "A meditation timer that logs itself.")]),
   fromTemplate("writing", "Writing", "Words written and journaling.", "writing", [...areaEngine("words and journaling"), learnTab]),
-  fromTemplate("career", "Career & study", "Deep work and study time.", "career", [...areaEngine("deep work and study time"), learnTab]),
+  fromTemplate("career", "Study & certifications", "Courses, exams and certificates.", "career", [...areaEngine("study time, modules and practice-test scores"), learnTab]),
   fromTemplate("relationships", "Relationships", "Time with the people who matter.", "relationships", [...areaEngine("quality time and check-ins"), planned("Reminders to reach out", "A nudge when you haven't talked to someone in a while.")]),
   fromTemplate("nutrition", "Nutrition", "Calories, meals, fruit and veg, water.", "nutrition", [...areaEngine("meals and water"), planned("Meal log", "What you ate, with photos.")]),
   fromTemplate("creativity", "Creativity", "Making things for the joy of it.", "creativity", [...areaEngine("creative time"), learnTab]),
+  fromTemplate("leisure", "Leisure & balance", "Downtime, hobbies, less scrolling.", "leisure", [
+    ...areaEngine("downtime, hobbies and screen time"),
+    built("Rest vs how you feel", "Insights sets your downtime against sleep and mood, so you can see if rest is helping."),
+  ]),
 ];
 
 export const findAspect = (key: string) => ASPECTS.find((a) => a.key === key);
