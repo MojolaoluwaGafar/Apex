@@ -851,6 +851,21 @@ input[type="checkbox"]:checked::after { transform: rotate(-45deg) translate(1px,
 .streak-flame { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
 .streak-flame svg { width: 16px; height: 16px; }
 
+/* ── Notifications (D26) ─────────────────────────────────────────── */
+.count-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 750; background: var(--accent); color: #fff; }
+.bell-btn { position: relative; }
+.bell-btn .count-badge { position: absolute; top: 2px; right: 0; margin: 0; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; }
+.reminder-list { display: flex; flex-direction: column; gap: 10px; }
+.reminder { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 14px; border: 1px solid var(--border); border-radius: 12px; }
+.reminder-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.reminder-kind { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.reminder-title { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.reminder-actions { display: flex; gap: 2px; flex-shrink: 0; }
+.toggle-list { display: flex; flex-direction: column; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.toggle-row:last-child { border-bottom: 0; }
+.toggle-row input { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+
 /* ── Achievements (D25) ──────────────────────────────────────────── */
 .card-subtitle { margin: 4px 0 0; font-size: 13px; font-weight: 650; color: var(--text-2); }
 .level { display: flex; align-items: center; gap: 12px; }

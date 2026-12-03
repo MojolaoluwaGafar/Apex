@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useAreas } from "../context/areasContext";
+import { useNotifications } from "../context/notificationsContext";
 import { CurrentPageContext, type PageId } from "./pages";
 import { buildNav, pillarAttrs, type NavItem } from "./nav";
-import { AreaIcon, IconBolt, IconLogout, IconMoon, IconMore, IconPlus, IconSettings, IconSun } from "./icons";
+import { AreaIcon, IconBell, IconBolt, IconLogout, IconMoon, IconMore, IconPlus, IconSettings, IconSun } from "./icons";
 
 const THEME_KEY = "apex.theme";
 type Theme = "light" | "dark";
@@ -59,6 +60,9 @@ export function AppLayout({ page, onNavigate, children }: { page: PageId; onNavi
   const { user, logout } = useAuth();
   const { areas } = useAreas();
   const { theme, toggle } = useTheme();
+  const unread = useNotifications().data?.inbox.length ?? 0;
+  const bellLabel = unread ? `Notifications, ${unread} new` : "Notifications";
+  const count = unread > 9 ? "9+" : String(unread);
   const [moreOpen, setMoreOpen] = useState(false);
   const initial = (user?.firstName ?? "?").charAt(0).toUpperCase();
   const ThemeIcon = theme === "dark" ? IconSun : IconMoon;
@@ -112,6 +116,13 @@ export function AppLayout({ page, onNavigate, children }: { page: PageId; onNavi
         </nav>
 
         <div className="sidebar-foot">
+          <button type="button" className="nav-item" onClick={() => go("notifications")} aria-current={page === "notifications" ? "page" : undefined} aria-label={bellLabel}>
+            <span className="nav-icon nav-icon-neutral">
+              <IconBell />
+            </span>
+            Notifications
+            {unread > 0 && <span className="count-badge">{count}</span>}
+          </button>
           <button type="button" className="nav-item" onClick={() => go("areas")} aria-current={page === "areas" ? "page" : undefined}>
             <span className="nav-icon nav-icon-neutral">
               <IconSettings />
@@ -141,6 +152,10 @@ export function AppLayout({ page, onNavigate, children }: { page: PageId; onNavi
         <header className="topbar">
           <Brand />
           <div style={{ display: "flex", gap: 4 }}>
+            <button type="button" className="icon-btn topbar-btn bell-btn" onClick={() => go("notifications")} aria-label={bellLabel}>
+              <IconBell />
+              {unread > 0 && <span className="count-badge">{count}</span>}
+            </button>
             <button type="button" className="icon-btn topbar-btn" onClick={toggle} aria-label={themeLabel}>
               <ThemeIcon />
             </button>

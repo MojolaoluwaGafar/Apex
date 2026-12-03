@@ -19,36 +19,39 @@ model User {
   role      Role   @default(USER)
 
   /// When the user finished (or skipped) onboarding; null means show it.
-  onboardedAt DateTime?
+  onboardedAt   DateTime?
   /// Life-aspect keys picked during onboarding (see onboarding.catalog.ts).
-  interests   String[]  @default([])
+  interests     String[]  @default([])
+  /// Reminder settings (D26): which kinds are on and when; see notifications.rules.ts.
+  reminderPrefs Json      @default("{}")
 
-  tasks               Task[]
-  runs                Run[]
-  footballSessions    FootballSession[]
-  clubProgress        ClubProgress[]
-  wellnessLogs        WellnessLog[]
-  workouts            Workout[]
-  workoutExercises    WorkoutExercise[]
-  codingSessions      CodingSession[]
-  habits              Habit[]
-  goals               Goal[]
-  areas               Area[]
-  areaEntries         Entry[]
-  financeAccounts     FinanceAccount[]
-  financeCategories   FinanceCategory[]
-  financeTransactions FinanceTransaction[]
-  budgets             Budget[]
-  savingsGoals        SavingsGoal[]
-  medications         Medication[]
-  medicationDoses     MedicationDose[]
-  symptomLogs         SymptomLog[]
-  vitalReadings       VitalReading[]
-  appointments        Appointment[]
-  healthDocuments     HealthDocument[]
-  jobApplications     JobApplication[]
-  jobInterviews       JobInterview[]
-  jobContacts         JobContact[]
+  tasks                  Task[]
+  notificationDismissals NotificationDismissal[]
+  runs                   Run[]
+  footballSessions       FootballSession[]
+  clubProgress           ClubProgress[]
+  wellnessLogs           WellnessLog[]
+  workouts               Workout[]
+  workoutExercises       WorkoutExercise[]
+  codingSessions         CodingSession[]
+  habits                 Habit[]
+  goals                  Goal[]
+  areas                  Area[]
+  areaEntries            Entry[]
+  financeAccounts        FinanceAccount[]
+  financeCategories      FinanceCategory[]
+  financeTransactions    FinanceTransaction[]
+  budgets                Budget[]
+  savingsGoals           SavingsGoal[]
+  medications            Medication[]
+  medicationDoses        MedicationDose[]
+  symptomLogs            SymptomLog[]
+  vitalReadings          VitalReading[]
+  appointments           Appointment[]
+  healthDocuments        HealthDocument[]
+  jobApplications        JobApplication[]
+  jobInterviews          JobInterview[]
+  jobContacts            JobContact[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -492,18 +495,18 @@ model FinanceCategory {
 }
 
 model FinanceTransaction {
-  id          String            @id @default(cuid())
-  kind        TransactionKind
-  amountMinor BigInt // always positive; `kind` gives the direction
-  date        DateTime          @db.Date
-  description String
+  id           String            @id @default(cuid())
+  kind         TransactionKind
+  amountMinor  BigInt // always positive; `kind` gives the direction
+  date         DateTime          @db.Date
+  description  String
   // Who the money went to or came from (a bank, person or shop), as typed.
   // Not an account of yours; bank sync (Mono, D28) can fill it too.
   counterparty String?
-  notes       String?
-  status      TransactionStatus @default(POSTED)
-  provider    LedgerProvider    @default(MANUAL)
-  externalId  String?
+  notes        String?
+  status       TransactionStatus @default(POSTED)
+  provider     LedgerProvider    @default(MANUAL)
+  externalId   String?
 
   accountId         String
   account           FinanceAccount   @relation("TransactionAccount", fields: [accountId], references: [id], onDelete: Cascade)
@@ -830,4 +833,19 @@ model JobContact {
   createdAt DateTime @default(now())
 
   @@index([applicationId])
+}
+
+// ── Notifications (D26) ──────────────────────────────────────────────
+// Reminders are derived from each pillar's data on read; only what the user
+// has dismissed is stored, by the reminder's stable key (e.g. "task:<id>").
+model NotificationDismissal {
+  id          String   @id @default(cuid())
+  key         String
+  dismissedAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId, dismissedAt])
 }

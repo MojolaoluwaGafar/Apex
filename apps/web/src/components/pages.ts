@@ -17,12 +17,12 @@ export const PAGES = [
 export type FixedPageId = (typeof PAGES)[number]["id"];
 
 /** Fixed pages, the area management screens, onboarding (full screen), and one page per custom area (`area:<id>`). */
-export type PageId = FixedPageId | "areas" | "new-area" | "onboarding" | "achievements" | `area:${string}`;
+export type PageId = FixedPageId | "areas" | "new-area" | "onboarding" | "achievements" | "notifications" | `area:${string}`;
 
 export const isFixedPage = (page: string): page is FixedPageId => PAGES.some((p) => p.id === page);
 
 export const isPageId = (page: string): page is PageId =>
-  isFixedPage(page) || page === "areas" || page === "new-area" || page === "onboarding" || page === "achievements" || /^area:.+/.test(page);
+  isFixedPage(page) || page === "areas" || page === "new-area" || page === "onboarding" || page === "achievements" || page === "notifications" || /^area:.+/.test(page);
 
 export const areaPage = (areaId: string): PageId => `area:${areaId}`;
 

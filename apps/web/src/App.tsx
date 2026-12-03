@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
@@ -20,6 +20,9 @@ import { ManageAreasPage } from "./pages/ManageAreasPage";
 import { NewAreaPage } from "./pages/NewAreaPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { AchievementsPage } from "./pages/AchievementsPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
+import { NotificationsProvider } from "./context/NotificationsProvider";
+import { onReminderTapped } from "./features/notifications/device";
 import { IconBolt } from "./components/icons";
 
 const PAGE_STORAGE_KEY = "apex.page";
@@ -49,6 +52,9 @@ function AppShell() {
       // ignore storage errors
     }
   };
+
+  // Tapping a phone reminder opens the page that deals with it.
+  useEffect(() => onReminderTapped((p) => isPageId(p) && navigate(p)), []);
 
   if (isLoading) {
     return (
@@ -82,22 +88,25 @@ function AppShell() {
 
   return (
     <AreasProvider>
-      <AppLayout page={page} onNavigate={navigate}>
-        {page === "dashboard" && <DashboardPage onNavigate={navigate} />}
-        {page === "running" && <RunningPage />}
-        {page === "football" && <FootballPage />}
-        {page === "recovery" && <RecoveryPage />}
-        {page === "coding" && <CodingPage onNavigate={navigate} />}
-        {page === "habits" && <HabitsPage />}
-        {page === "finance" && <FinancePage />}
-        {page === "health" && <HealthPage />}
-        {page === "jobs" && <JobsPage />}
-        {page === "insights" && <InsightsPage />}
-        {page === "achievements" && <AchievementsPage />}
-        {page === "areas" && <ManageAreasPage onNavigate={navigate} />}
-        {page === "new-area" && <NewAreaPage onNavigate={navigate} />}
-        {page.startsWith("area:") && <AreaPage key={page} areaId={page.slice(5)} onNavigate={navigate} />}
-      </AppLayout>
+      <NotificationsProvider page={page}>
+        <AppLayout page={page} onNavigate={navigate}>
+          {page === "dashboard" && <DashboardPage onNavigate={navigate} />}
+          {page === "running" && <RunningPage />}
+          {page === "football" && <FootballPage />}
+          {page === "recovery" && <RecoveryPage />}
+          {page === "coding" && <CodingPage onNavigate={navigate} />}
+          {page === "habits" && <HabitsPage />}
+          {page === "finance" && <FinancePage />}
+          {page === "health" && <HealthPage />}
+          {page === "jobs" && <JobsPage />}
+          {page === "insights" && <InsightsPage />}
+          {page === "achievements" && <AchievementsPage />}
+          {page === "notifications" && <NotificationsPage onNavigate={navigate} />}
+          {page === "areas" && <ManageAreasPage onNavigate={navigate} />}
+          {page === "new-area" && <NewAreaPage onNavigate={navigate} />}
+          {page.startsWith("area:") && <AreaPage key={page} areaId={page.slice(5)} onNavigate={navigate} />}
+        </AppLayout>
+      </NotificationsProvider>
     </AreasProvider>
   );
 }

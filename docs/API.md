@@ -127,6 +127,16 @@ Body: `date`, `hours`, plus optional `project`, `commits`, `featuresCompleted`, 
 - `challenges[]`: up to three `{ key, pillar, title, reason, accepted }`, suggested from last week. To accept one, `POST /goals` with its `title`; `accepted` is true once this week has a goal with that title.
 - `weekStart`: Monday of the current week.
 
+## Notifications: `/notifications`
+
+Reminders from every pillar, derived on read; only dismissals and settings are stored ([D26](Decisions.md#d26-notifications-and-reminders-are-one-shared-service-2026-11-28)).
+- `GET /notifications?local=YYYY-MM-DDTHH:MM` takes the client's own clock (falls back to UTC) and returns:
+  - `inbox[]`: what needs attention now. `{ key, kind, title, body, page, startsAt? }`. Kinds: `meds` (doses left today), `tasks` (due today or overdue), `habits` (left today, after the evening nudge time), `interviews` and `appointments` (within 24 h), `budgets` (90% or more used this month), `followups` (applied 10+ days ago with no change).
+  - `schedule[]`: the next 7 days for the phone to schedule, each with `when`: `{ date, time }` (a time of day on the device's clock) or `{ at }` (an ISO instant, for interviews and appointments).
+  - `prefs`: `{ kinds: { <kind>: boolean }, taskTime, habitTime, medStart, medEnd, leadMinutes }`. Doses are spread evenly from `medStart` to `medEnd`.
+- `POST /notifications/dismiss` takes `{ keys: string[] }` (1–100). Idempotent.
+- `PATCH /notifications/prefs` takes any part of `prefs` (times as `HH:MM`, 24-hour) and returns the merged settings. Unknown fields are rejected.
+
 ## Dashboard
 
 `GET /dashboard/summary` returns:

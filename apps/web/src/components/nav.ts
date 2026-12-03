@@ -32,6 +32,6 @@ export function buildNav(areas: Area[]): NavItem[] {
 /** Attributes that colour an element with a page's pillar (see [data-pillar] in index.css). */
 export function pillarAttrs(page: PageId, color?: string): { "data-pillar": string; style?: CSSProperties } {
   if (color) return { "data-pillar": "custom", style: { "--pillar": color } as CSSProperties };
-  if (page === "areas" || page === "new-area" || page === "achievements") return { "data-pillar": "dashboard" };
+  if (page === "areas" || page === "new-area" || page === "achievements" || page === "notifications") return { "data-pillar": "dashboard" };
   return { "data-pillar": page.startsWith("area:") ? "custom" : page };
 }

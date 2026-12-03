@@ -5,3 +5,6 @@ project(':capacitor-android').projectDir = new File('../../../node_modules/.pnpm
 
 include ':capacitor-community-background-geolocation'
 project(':capacitor-community-background-geolocation').projectDir = new File('../../../node_modules/.pnpm/@capacitor-community+backgr_f52e7cc21cf388068412167081f83032/node_modules/@capacitor-community/background-geolocation/android')
+
+include ':capacitor-local-notifications'
+project(':capacitor-local-notifications').projectDir = new File('../../../node_modules/.pnpm/@capacitor+local-notifications@9.0.0_@capacitor+core@9.0.0/node_modules/@capacitor/local-notifications/android')

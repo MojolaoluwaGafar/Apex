@@ -83,6 +83,7 @@ On a phone the app draws edge to edge, under the status bar and the gesture bar.
 - `ANDROID_HOME` was set to `...\Android\Sdk\platform-tools`. It should be the SDK root, `C:\Users\timil\AppData\Local\Android\Sdk`. Android Studio doesn't care, but command-line Gradle does. Fix it in Windows environment variables.
 - `JAVA_HOME` points at JDK 17. Capacitor 9's Android build needs Java 21, so use Android Studio's bundled one (`C:\Program Files\Android\Android Studio\jbr`). Android Studio does that automatically.
 - Java on this network failed with "Network is unreachable" while curl worked: Java tried IPv6 first. `JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` fixed the command-line build.
+- The project lives in OneDrive, which syncs (and briefly locks) files Gradle is writing. A build that fails with `AccessDeniedException` under `app/build/intermediates` just needs that folder deleted (`rm -rf app/build/intermediates`) and the build run again.
 
 ---
 
@@ -198,3 +199,41 @@ iOS needs none of this: its plugin asks for location inside `addWatcher`, and ba
 ### Samsung: let the app run in the background
 
 Samsung's battery saver is aggressive and can stop background apps, foreground service or not. If tracking still stops with the phone locked: **Settings → Apps → Apex → Battery → Unrestricted**. Also check **Settings → Battery → Background usage limits** and make sure Apex isn't under "Sleeping apps" or "Deep sleeping apps". [dontkillmyapp.com](https://dontkillmyapp.com/samsung) tracks this per manufacturer.
+
+## Stage 3: reminders as phone notifications (D26)
+
+Part 2 of the brief asked for one shared reminder service with real push in the phone app. The in-app inbox (the bell) works everywhere; on the phone, the same reminders also become system notifications that arrive with the app closed.
+
+### Concept: push notifications vs. local notifications
+
+There are two ways a notification reaches a phone:
+
+- **Push (remote):** your server tells Google's Firebase Cloud Messaging (or Apple's APNs), which wakes the phone. It needs a Firebase project, a `google-services.json` in the Android app, a server key, and a server that is awake at the moment it wants to send.
+- **Local:** the app tells the phone's own OS "show this at 20:00 on Friday". The OS keeps the alarm and fires it even if the app is closed and the phone has no internet.
+
+Apex uses **local** notifications (`@capacitor/local-notifications`). Render's free plan sleeps after 15 idle minutes, so a server-sent "take your 08:00 dose" would often never go out. Instead, every time the app syncs, it asks the API for the next 7 days of reminders and hands them to the OS. The trade-off: if you don't open Apex for over a week, the scheduled reminders run out. Push would remove that limit, at the cost of Firebase and an always-on server.
+
+### Concept: whose clock?
+
+The server doesn't know your timezone. A dose "at 20:00" means 20:00 *on the phone*, so the API returns `{ date, time }` and the app turns it into a real moment with `new Date(y, m, d, 20, 0)`, which JavaScript reads in the device's timezone. An interview, though, happens at one real instant everywhere, so the API returns an ISO timestamp for those. The app also sends its local date and time (`?local=2026-12-04T21:00`) so "today" and "after 8 pm" follow your clock, not the server's UTC.
+
+### Concept: replacing, not adding
+
+Reminders change: you log a dose, tick a habit, move an interview. Instead of tracking each one, the app **cancels everything it scheduled and schedules the fresh plan** on each sync (app start, every page change, coming back to the foreground). Each reminder gets a stable numeric id from its key (`med:<id>:<date>:<n>` hashed to a 31-bit integer), because native notification ids must be integers.
+
+### Concept: exact vs. inexact alarms
+
+Android 12+ splits alarms into **exact** (to the second, needs the "Alarms & reminders" special permission) and **inexact** (the OS may batch them a few minutes late to save battery). The plugin defaults to exact and, if not yet allowed, opens the Alarms & reminders settings screen on every `schedule()`. That would pop up on every sync, so Apex schedules reminders as **inexact** (`isExactNotification: false`) with `allowWhileIdle`, which still fires in Doze. A few minutes late is fine for a reminder.
+
+### Limits worth knowing
+
+- iOS keeps at most 64 pending notifications per app, so Apex schedules only the soonest 60.
+- Android 13+ asks for notification permission at runtime. Apex asks from the Notifications page ("Turn on reminders"), not on launch.
+- Samsung's battery settings (see stage 2b) can delay or drop alarms for "sleeping" apps; Unrestricted fixes it.
+
+### How to test it
+
+1. Install the new APK, open Apex, go to **Notifications** (the bell), tap **Turn on reminders**, allow.
+2. Set "Evening habit nudge" to two minutes from now (with a habit not yet checked off today).
+3. Close the app completely and lock the phone. The "habits left today" notification should arrive within a few minutes; tapping it opens Habits.
+

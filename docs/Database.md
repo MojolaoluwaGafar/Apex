@@ -6,8 +6,9 @@ PostgreSQL through Prisma 7 (`apps/api/prisma/schema.prisma`) with the `@prisma/
 
 | Model | Purpose | Notable fields |
 |---|---|---|
-| `User` | Account | `email` (unique), bcrypt `password`, `role` (`USER`/`ADMIN`), `onboardedAt` (null shows onboarding), `interests` (picked aspect keys, D21) |
+| `User` | Account | `email` (unique), bcrypt `password`, `role` (`USER`/`ADMIN`), `onboardedAt` (null shows onboarding), `interests` (picked aspect keys, D21), `reminderPrefs` (JSON: which reminder kinds are on and when, D26) |
 | `Task` | Daily to-dos | `title`, `done`, `dueDate?` |
+| `NotificationDismissal` | A reminder the user dismissed (D26) | `key` (e.g. `task:<id>`, `med:<id>:<date>`), `dismissedAt`. Unique on `(userId, key)`; pruned after 60 days. Reminders themselves are derived, never stored |
 | `Run` | One run | `date`, `distanceKm`, `durationSec`, `effort?` 1–10, `route?`, `weather?`, `shoe?`, `notes?`, `routePoints?` (JSONB GPS trace `[lat, lng, sec][]` from live tracking) |
 | `FootballSession` | Training or match | `type` (`TRAINING`/`MATCH`), `minutes`, `position?`, `opponent?`, `goals`, `assists`, `chances`, `tackles`, `rating?` 1–10, `coachFeedback?`, `clipUrl?` |
 | `ClubProgress` | Club/trial pipeline | `club`, `stage` (`CONTACTED`/`TRIAL`/`OFFER`/`SIGNED`/`REJECTED`), `date` |
@@ -63,6 +64,7 @@ Every pillar table has `userId` → `User` with **`onDelete: Cascade`** and an i
 | `20261127151524_add_jobs` | `JobStage`, `JobWorkMode`, `InterviewKind`, `InterviewOutcome` enums; `JobApplication`, `JobStageChange`, `JobInterview`, `JobContact` |
 | `20261203210608_add_transaction_counterparty` | `FinanceTransaction.counterparty` |
 | `20261204080000_move_calories_to_nutrition` | Data move (D24): copies `WellnessLog.calories` into a Calories metric in each user's Nutrition area (creating the area if needed), then drops the column |
+| `20261204090000_add_notifications` | `User.reminderPrefs` (JSON, default `{}`) and `NotificationDismissal` (`key` unique per user) |
 
 ```bash
 cd apps/api
