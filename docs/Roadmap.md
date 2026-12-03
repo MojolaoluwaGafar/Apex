@@ -34,11 +34,44 @@
 V1 is feature-complete, plus live run tracking, phases 1–2 of user-defined areas, Finance and Health trackers, phase 1 of the Workouts platform (exercise library, sets and personal records), onboarding, and the Jobs pillar. The API has 108 automated tests (unit plus HTTP integration against a separate test database); the web app has 39 unit tests (D19), type-checks and builds.
 
 **Known gaps:**
-- No CI/CD pipeline and no deployment setup yet.
+- No CI pipeline. Deploys to Render from `render.yaml` (one service plus Postgres).
 - `pnpm lint` reports 2 errors in `apps/web/src/context/AuthContext.tsx`. Both were there before V1 and are React-hooks lint rules, not runtime bugs.
 - No GitHub integration. Commits are entered by hand.
 - Dates use UTC days ([Decisions → D6](Decisions.md#d6-dates-are-utc-days-weeks-start-monday)).
 - No page URLs in the web app ([Decisions → D4](Decisions.md#d4-no-router-library-in-the-web-app-2026-11-26)).
+
+## User feedback round: scope audit and new directions (2026-11-28)
+
+Early testers (friends, girlfriend) gave feedback: first-time navigation was hard, and they want notifications/reminders, points/badges/levels for improvement, Finance acting more like a locked-savings app (PiggyVest-style), stronger education content, something for entertainment, an AI assistant, and weekly challenges. Before building any of it: a scope audit — does everything already here still belong, and has anything been duplicated under a different aspect's name.
+
+**Found and fixed:**
+- Nutrition (template) duplicated the wellness log's `calories` field (D10). Nutrition now owns food/calorie tracking; the wellness log drops that field ([D24](Decisions.md#d24-nutrition-owns-food-and-calories-the-wellness-log-drops-that-field-2026-11-28)).
+- Career & study (template) overlapped with both Coding & career and Jobs. Keeping it, narrowed to formal study and certifications — distinct from day-to-day coding practice and job hunting.
+- The four templates added for onboarding breadth (D21) — Career & study, Relationships, Nutrition, Creativity — are confirmed as genuinely wanted, not filler, now that Nutrition and Career & study have a clear, non-overlapping purpose.
+- The sheer number of pillars and templates (9 built-ins, 10 templates) is itself likely part of the "hard to navigate at first" feedback, independent of any single screen's design. Onboarding (D21) already scopes what's visible to what a user actually picks; worth a follow-up pass on navigation itself once the items below are built, rather than cutting pillars that are genuinely wanted.
+
+**New directions, from the feedback:**
+- **Notifications & reminders** — a shared service, not a per-pillar feature. See [D26](Decisions.md#d26-notifications-and-reminders-are-one-shared-service-2026-11-28).
+- **Achievements (points, badges, levels)** — one shared engine reading existing streaks, records and goal completions across every pillar, instead of building this six separate times. See [D25](Decisions.md#d25-points-streak-badges-and-challenges-are-one-shared-achievement-layer-not-per-pillar-2026-11-28).
+- **Weekly challenges** — suggested challenges from the same achievement engine, layered on the existing weekly goals, not a new data model (D25).
+- **Finance, PiggyVest-style savings** — an enhancement to the existing `SavingsGoal` (D16), not a new pillar: locked/fixed-term savings and auto-save rules on top of what's there.
+- **Education** — already mostly covered (Coding resources, D18; the Reading template; the planned Learn tab, phase 3 below). No new pillar; prioritise phase 3 instead of building a fourth overlapping thing.
+- **Entertainment** — reframed as a **Leisure & balance** area template: downtime, hobbies and screen time, tied to Recovery as a burnout-prevention signal, not a feature-rich entertainment hub. Uses the existing generic area engine; no new pillar or model.
+- **AI assistant** — staged: first a more proactive, conversational Coach; later a real cross-pillar chat assistant. See [D27](Decisions.md#d27-the-ai-assistant-is-staged-evolve-the-coach-then-a-cross-pillar-chat-2026-11-28).
+
+None of the above is built yet — this section records the decisions so the next build round has a clear, agreed scope instead of adding more one at a time.
+
+## Mobile app and bank linking (mobile in progress, 2026-12-03)
+
+Two asks, both building on things already in motion:
+
+- **Mobile app.** Wrap the existing React web app in Capacitor (already the plan under Later/beyond V1, now prioritised) rather than a full native rewrite. This is what makes background GPS tracking for live runs possible, and — just as important — real OS push notifications for the shared notification/reminder service (D26), which web push can't do reliably, especially on iOS. Faith, Habits & goals and Health (medication doses) are the features pushing hardest for this, since reminders matter most there.
+- **Bank linking, Finance.** Real account connection via Mono (not Okra, which shut down in 2025 — see [D28](Decisions.md#d28-bank-account-linking-uses-mono-not-okra-2026-12-02)): read-only transaction sync for easier expense tracking, on top of the existing manual entry. Uses the `provider`/`externalId` fields already built into Finance for this (D16). **Blocked on:** the user registering a Mono developer account and getting sandbox API keys — nothing to build against yet without that.
+
+**Mobile, built so far** (learning log: [Mobile-Notes.md](Mobile-Notes.md)):
+- **Stage 1: Capacitor shell.** Capacitor 9 wraps the web app for Android and iOS (`apps/web/android`, `apps/web/ios`, app ID `app.apex.life`). The app bundles the web build and calls the Render API by absolute URL ([D30](Decisions.md#d30-the-mobile-app-bundles-the-web-build-and-calls-the-api-by-absolute-url-2026-12-03)). The debug APK builds on Windows; iOS needs a Mac with Xcode.
+
+**Also new:** the mobile build is explicitly meant to teach, not just ship — the builder hasn't made a mobile app before and wants to learn from doing this one. See [D29](Decisions.md#d29-the-mobile-app-is-also-a-learning-project-2026-12-02).
 
 ## Live run tracking (2026-11-26)
 
@@ -131,9 +164,8 @@ Today the pillars (running, football, recovery, coding, habits) are hard-coded m
 
 ## Later / beyond V1
 
-- CI (GitHub Actions running type checks and tests) and a deployment setup.
+- CI (GitHub Actions running type checks and tests).
 - GitHub integration to import commits automatically.
 - Calendar and reports.
-- Mobile app. Wrapping the web app with Capacitor would allow background GPS for live runs.
 - Wearable integration (runs, sleep).
 - Public product: opening Apex up to other ambitious athletes, students and professionals juggling multiple goals.

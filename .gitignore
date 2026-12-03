@@ -4,3 +4,5 @@ coverage/
 .env
 .env.*
 !.env.example
+# Public API address for the mobile build (not a secret).
+!apps/web/.env.mobile
