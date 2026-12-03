@@ -12,7 +12,7 @@ import { z } from "zod";
 import { addDays, toDateKey } from "../../shared/utils/dates.js";
 import { dosesDue } from "../health/health.calc.js";
 
-export const KINDS = ["tasks", "meds", "habits", "interviews", "appointments", "budgets", "followups"] as const;
+export const KINDS = ["tasks", "meds", "habits", "interviews", "appointments", "budgets", "followups", "savings"] as const;
 export type Kind = (typeof KINDS)[number];
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM, 24-hour");
@@ -85,6 +85,8 @@ export type Facts = {
   appointments: { id: string; title: string; startsAt: Date }[];
   budgets: { id: string; name: string; ratio: number }[];
   followUps: { id: string; company: string; role: string; since: Date }[];
+  /** Auto-saves set to REMIND: the amount (already formatted) and every date from the next one up to a week ahead. */
+  savings: { id: string; name: string; amount: string; dates: string[] }[];
 };
 
 /** The client's local date and time, e.g. { date: "2026-12-04", time: "09:15" }. */
@@ -143,6 +145,14 @@ export function buildInbox(f: Facts, prefs: Prefs, local: LocalNow, now: Date, d
       });
     }
   }
+  if (on.savings) {
+    for (const g of f.savings) {
+      const due = g.dates.filter((d) => d <= today);
+      if (due.length === 0) continue;
+      const missed = due.length > 1 ? ` (${due.length} waiting)` : "";
+      out.push({ key: `save:${g.id}:${due[0]}`, kind: "savings", title: `Save ${g.amount} to ${g.name}`, body: `Auto-save reminder${missed}. Tap Saved it on the goal.`, page: "finance" });
+    }
+  }
   if (on.followups) {
     for (const a of f.followUps) {
       out.push({ key: `followup:${a.id}:${toDateKey(a.since)}`, kind: "followups", title: `Follow up with ${a.company}`, body: `${a.role}: no reply since ${toDateKey(a.since)}`, page: "jobs" });
@@ -186,6 +196,14 @@ export function buildSchedule(f: Facts, prefs: Prefs, local: LocalNow, now: Date
       // Only today's count is known; later evenings get a general nudge.
       const title = date === local.date ? `${plural(f.habits.total - f.habits.doneToday, "habit")} left today` : "Habits check-in";
       out.push({ key: `habits:${date}`, kind: "habits", title, body: "Tick off today's habits before the day ends.", page: "habits", when: { date, time: prefs.habitTime } });
+    }
+  }
+  if (on.savings) {
+    for (const g of f.savings) {
+      for (const date of g.dates) {
+        if (!dates.includes(date) || !later(date, prefs.taskTime)) continue;
+        out.push({ key: `save:${g.id}:${date}`, kind: "savings", title: `Save ${g.amount} to ${g.name}`, body: "Your auto-save is due today.", page: "finance", when: { date, time: prefs.taskTime } });
+      }
     }
   }
   const lead = prefs.leadMinutes * 60_000;

@@ -20,7 +20,7 @@ const NOW = new Date("2026-12-04T09:00:00.000Z");
 const MORNING = { date: "2026-12-04", time: "10:00" };
 const EVENING = { date: "2026-12-04", time: "21:00" };
 const none = new Set<string>();
-const empty: Facts = { tasks: [], meds: [], habits: { total: 0, doneToday: 0 }, interviews: [], appointments: [], budgets: [], followUps: [] };
+const empty: Facts = { tasks: [], meds: [], habits: { total: 0, doneToday: 0 }, interviews: [], appointments: [], budgets: [], followUps: [], savings: [] };
 const d = (s: string) => new Date(s);
 const med = { id: "m1", name: "Vitamin D", timesPerDay: 2, startDate: d("2026-11-01"), endDate: null, archivedAt: null, takenToday: 1 };
 
@@ -58,6 +58,7 @@ describe("inbox", () => {
       appointments: [{ id: "a1", title: "Dentist", startsAt: d("2026-12-05T08:00:00Z") }],
       budgets: [{ id: "b1", name: "Food", ratio: 0.93 }, { id: "b2", name: "Fun", ratio: 0.4 }, { id: "b3", name: "Rent", ratio: 1.2 }],
       followUps: [{ id: "j1", company: "Acme", role: "Engineer", since: d("2026-11-20") }],
+      savings: [{ id: "g1", name: "Trip", amount: "₦2,000", dates: ["2026-12-03", "2026-12-04", "2026-12-05"] }],
     };
     const inbox = buildInbox(facts, DEFAULT_PREFS, EVENING, NOW, none);
     expect(inbox.map((r) => r.key)).toEqual([
@@ -69,8 +70,10 @@ describe("inbox", () => {
       "habits:2026-12-04",
       "budget:b1:2026-12:90",
       "budget:b3:2026-12:over",
+      "save:g1:2026-12-03",
       "followup:j1:2026-11-20",
     ]);
+    expect(inbox.find((r) => r.kind === "savings")!.body).toMatch(/2 waiting/);
     expect(inbox.find((r) => r.key === "task:t2")!.body).toBe("Overdue since 2026-12-01");
     expect(inbox.find((r) => r.kind === "meds")!.body).toBe("1 dose left today");
     expect(inbox.find((r) => r.kind === "interviews")!.startsAt).toBe("2026-12-04T15:00:00.000Z");

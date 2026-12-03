@@ -189,6 +189,15 @@ A personal money tracker ([D15](Decisions.md#d15-finance-and-health-are-software
 | PATCH / DELETE | `/finance/budgets/:id` | |
 | GET / POST / PATCH / DELETE | `/finance/goals` | `name`, `targetMinor`, `currency`, `savedMinor?`, `targetDate?`, `accountId?` (same currency). Progress is the linked account's balance, or `savedMinor`. PATCH also takes `archived`. Responses add `progressMinor`, `ratio`, `reached`. |
 
+### Savings goals: locks and auto-save (D33)
+- `POST /finance/goals` and `PATCH /finance/goals/:id` also take `lockedUntil` (a date after today; while locked it can only be extended) and `autoSave`: `{ amountMinor, every: DAILY|WEEKLY|MONTHLY, mode: REMIND|RECORD, start (today or later), fromAccountId? }`, or `null` to stop it. `fromAccountId` is required when the goal tracks an account.
+- Goals come back with `locked`, `lockBrokenAt`, the `autoSave*` fields, and `autoSaveDue` (the date of a REMIND save waiting for a tap, else null).
+- While a goal is locked: lowering `savedMinor` or `targetMinor`, changing `accountId`, archiving or deleting it returns 400, and so does recording an expense or transfer out of its account or deleting a deposit into it.
+- `POST /finance/goals/:id/contribute` takes `{ amountMinor, date?, fromAccountId? }`: a transfer into the tracked account, or a bump to a hand-kept goal.
+- `POST /finance/goals/:id/auto-save` takes `{ action: "save" | "skip" }` for a due REMIND save.
+- `POST /finance/goals/:id/break-lock` ends a lock early and records `lockBrokenAt`.
+- RECORD auto-saves that are due are recorded whenever goals, accounts, transactions or the summary are read.
+
 ## Health: `/health`
 
 A personal health log ([D15](Decisions.md#d15-finance-and-health-are-software-first-partnership-second-2026-11-27), [D17](Decisions.md#d17-health-is-a-log-not-advice-and-apex-stores-no-medical-files-2026-11-27)), not connected to any provider and never interpreting readings.

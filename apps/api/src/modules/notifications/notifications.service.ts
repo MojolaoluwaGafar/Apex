@@ -2,17 +2,30 @@
 
 import type { Prisma } from "@prisma/client";
 import prisma from "../../database/prisma.js";
-import { addDays } from "../../shared/utils/dates.js";
+import { addDays, toDateKey } from "../../shared/utils/dates.js";
+import { dueOccurrences } from "../finance/finance.savings.js";
 import { monthSummary } from "../finance/finance.service.js";
 import { needsFollowUp } from "../jobs/jobs.calc.js";
 import { buildInbox, buildSchedule, readPrefs, type Facts, type LocalNow, type Prefs } from "./notifications.rules.js";
+
+/** "NGN 5,000" style text for a reminder, using the currency's own decimal places (as the web app does). */
+export function formatMinor(minor: bigint, currency: string): string {
+  try {
+    const fmt = new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "narrowSymbol" });
+    const digits = fmt.resolvedOptions().maximumFractionDigits ?? 2;
+    const major = Number(minor) / 10 ** digits;
+    return new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: Number.isInteger(major) ? 0 : digits }).format(major);
+  } catch {
+    return `${currency} ${Number(minor) / 100}`;
+  }
+}
 
 /** Dismissals older than this are pruned; their reminders are long past. */
 const KEEP_DISMISSALS_DAYS = 60;
 
 async function gatherFacts(userId: string, local: LocalNow, now: Date): Promise<Facts> {
   const today = new Date(`${local.date}T00:00:00.000Z`);
-  const [tasks, meds, habits, habitLogsToday, interviews, appointments, summary, applied] = await Promise.all([
+  const [tasks, meds, habits, habitLogsToday, interviews, appointments, summary, applied, saveGoals] = await Promise.all([
     prisma.task.findMany({ where: { userId, done: false, dueDate: { not: null } }, select: { id: true, title: true, dueDate: true } }),
     prisma.medication.findMany({
       where: { userId, archivedAt: null },
@@ -27,7 +40,12 @@ async function gatherFacts(userId: string, local: LocalNow, now: Date): Promise<
     prisma.appointment.findMany({ where: { userId, status: "SCHEDULED", startsAt: { gte: now, lt: addDays(now, 9) } }, select: { id: true, title: true, startsAt: true } }),
     monthSummary(userId, local.date.slice(0, 7)),
     prisma.jobApplication.findMany({ where: { userId, stage: "APPLIED" }, select: { id: true, company: true, role: true, stage: true, stageChangedAt: true } }),
+    prisma.savingsGoal.findMany({
+      where: { userId, archivedAt: null, autoSaveMode: "REMIND", autoSaveNext: { not: null } },
+      select: { id: true, name: true, currency: true, autoSaveAmountMinor: true, autoSaveEvery: true, autoSaveStart: true, autoSaveNext: true },
+    }),
   ]);
+  const weekAhead = addDays(today, 7);
 
   return {
     tasks,
@@ -37,6 +55,12 @@ async function gatherFacts(userId: string, local: LocalNow, now: Date): Promise<
     appointments,
     budgets: summary.budgets.map((b) => ({ id: b.id, name: b.categoryName, ratio: b.ratio })),
     followUps: applied.filter((a) => needsFollowUp(a, now)).map((a) => ({ id: a.id, company: a.company, role: a.role, since: a.stageChangedAt })),
+    savings: saveGoals.map((g) => ({
+      id: g.id,
+      name: g.name,
+      amount: formatMinor(g.autoSaveAmountMinor ?? 0n, g.currency),
+      dates: dueOccurrences(g.autoSaveStart!, g.autoSaveEvery!, g.autoSaveNext!, weekAhead).map(toDateKey),
+    })),
   };
 }
 

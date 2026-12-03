@@ -15,6 +15,7 @@ const KIND_LABELS: Record<Kind, string> = {
   interviews: "Interviews",
   appointments: "Appointments",
   budgets: "Budgets near their limit",
+  savings: "Savings auto-save reminders",
   followups: "Job applications to follow up",
 };
 

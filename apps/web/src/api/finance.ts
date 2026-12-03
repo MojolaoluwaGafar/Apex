@@ -87,6 +87,30 @@ export type SavingsGoal = {
   reached: boolean;
   targetDate: string | null;
   accountId: string | null;
+  /** Locked savings: no lowering, archiving or withdrawing until this date (unless broken). */
+  lockedUntil: string | null;
+  lockBrokenAt: string | null;
+  locked: boolean;
+  autoSaveAmountMinor: number | null;
+  autoSaveEvery: AutoSaveEvery | null;
+  autoSaveMode: AutoSaveMode | null;
+  autoSaveStart: string | null;
+  autoSaveNext: string | null;
+  autoSaveFromId: string | null;
+  /** A REMIND auto-save waiting for "Saved it": its date. */
+  autoSaveDue: string | null;
+};
+
+export type AutoSaveEvery = "DAILY" | "WEEKLY" | "MONTHLY";
+export type AutoSaveMode = "REMIND" | "RECORD";
+export type AutoSaveRule = { amountMinor: number; every: AutoSaveEvery; mode: AutoSaveMode; start: string; fromAccountId?: string | null };
+export type GoalUpdate = {
+  name?: string;
+  targetMinor?: number;
+  savedMinor?: number;
+  archived?: boolean;
+  lockedUntil?: string | null;
+  autoSave?: AutoSaveRule | null;
 };
 
 export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
@@ -124,10 +148,16 @@ export const financeApi = {
   },
   goals: {
     list: (token: string) => apiRequest<SavingsGoal[]>("/finance/goals", { token }),
-    create: (token: string, body: { name: string; targetMinor: number; currency: string; savedMinor?: number; accountId?: string; targetDate?: string }) =>
-      apiRequest<SavingsGoal>("/finance/goals", { method: "POST", token, body }),
-    update: (token: string, id: string, body: { savedMinor?: number; archived?: boolean }) =>
-      apiRequest<SavingsGoal>(`/finance/goals/${id}`, { method: "PATCH", token, body }),
+    create: (
+      token: string,
+      body: { name: string; targetMinor: number; currency: string; savedMinor?: number; accountId?: string; targetDate?: string; lockedUntil?: string; autoSave?: AutoSaveRule },
+    ) => apiRequest<SavingsGoal>("/finance/goals", { method: "POST", token, body }),
+    update: (token: string, id: string, body: GoalUpdate) => apiRequest<SavingsGoal>(`/finance/goals/${id}`, { method: "PATCH", token, body }),
+    contribute: (token: string, id: string, body: { amountMinor: number; fromAccountId?: string }) =>
+      apiRequest<SavingsGoal>(`/finance/goals/${id}/contribute`, { method: "POST", token, body }),
+    settleAutoSave: (token: string, id: string, action: "save" | "skip") =>
+      apiRequest<SavingsGoal>(`/finance/goals/${id}/auto-save`, { method: "POST", token, body: { action } }),
+    breakLock: (token: string, id: string) => apiRequest<SavingsGoal>(`/finance/goals/${id}/break-lock`, { method: "POST", token }),
     remove: (token: string, id: string) => apiRequest<{ id: string }>(`/finance/goals/${id}`, { method: "DELETE", token }),
   },
 };

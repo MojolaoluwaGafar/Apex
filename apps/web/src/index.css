@@ -851,6 +851,17 @@ input[type="checkbox"]:checked::after { transform: rotate(-45deg) translate(1px,
 .streak-flame { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
 .streak-flame svg { width: 16px; height: 16px; }
 
+/* ── Savings goals: locks and auto-save ──────────────────────────── */
+.goal-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.goal-tag { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--surface-sunken); color: var(--text-2); }
+.goal-tag-lock { background: var(--pillar-soft, var(--accent-soft)); color: var(--pillar-text, var(--accent-text)); }
+.goal-due { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--pillar-soft, var(--accent-soft)); font-size: 13px; font-weight: 600; }
+.goal-manager { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; }
+.goal-section { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+.goal-section-title { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.goal-inline { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.goal-inline input { flex: 1; min-width: 150px; }
+
 /* ── Notifications (D26) ─────────────────────────────────────────── */
 .count-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 750; background: var(--accent); color: #fff; }
 .bell-btn { position: relative; }

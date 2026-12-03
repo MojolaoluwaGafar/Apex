@@ -9,13 +9,18 @@ import prisma from "../../database/prisma.js";
 import { authenticate } from "../../shared/middleware/auth.js";
 import { createApiError } from "../../shared/errors/ApiError.js";
 import { defined, requireUserId } from "../../shared/utils/crud.js";
-import { startOfDayUTC } from "../../shared/utils/dates.js";
+import { addDays, startOfDayUTC, toDateKey } from "../../shared/utils/dates.js";
+import { assertAccountUnlocked, checkSourceAccount, contribute, recordDueAutoSaves, settleAutoSave } from "./finance.goals.js";
+import { isLocked, lockedChangeError } from "./finance.savings.js";
 import { toPlain } from "./finance.calc.js";
 import {
   createAccountSchema,
   createBudgetSchema,
   createCategorySchema,
+  contributeSchema,
   createGoalSchema,
+  settleAutoSaveSchema,
+  type AutoSaveInput,
   createTransactionSchema,
   listTransactionsSchema,
   monthSchema,
@@ -50,6 +55,7 @@ financeRouter.get("/summary", async (req, res) => {
   const userId = requireUserId(req);
   const { month } = monthSchema.parse(req.query);
   await ensureDefaultCategories(userId);
+  await recordDueAutoSaves(userId);
   send(res, 200, await monthSummary(userId, month ?? currentMonth()));
 });
 
@@ -57,6 +63,7 @@ financeRouter.get("/summary", async (req, res) => {
 
 financeRouter.get("/accounts", async (req, res) => {
   const userId = requireUserId(req);
+  await recordDueAutoSaves(userId);
   send(res, 200, await listAccountsWithBalances(userId, req.query.archived === "true"));
 });
 
@@ -172,6 +179,7 @@ financeRouter.get("/counterparties", async (req, res) => {
 financeRouter.get("/transactions", async (req, res) => {
   const userId = requireUserId(req);
   const q = listTransactionsSchema.parse(req.query);
+  await recordDueAutoSaves(userId);
   const date = { ...(q.from ? { gte: startOfDayUTC(q.from) } : {}), ...(q.to ? { lte: startOfDayUTC(q.to) } : {}) };
   const txns = await prisma.financeTransaction.findMany({
     where: {
@@ -199,6 +207,8 @@ financeRouter.post("/transactions", async (req, res) => {
     // No exchange rates in v1: a transfer moves the same amount between same-currency accounts.
     if (target.currency !== account.currency) throw createApiError(400, "Transfers must be between accounts in the same currency");
   }
+  // Money leaving an account a locked goal tracks has to wait (or break the lock).
+  if (input.kind !== "INCOME") await assertAccountUnlocked(userId, account.id);
   await checkCategory(userId, input.categoryId, input.kind);
   const categoryId = input.categoryId ?? (input.transferOut ? await transfersOutCategoryId(userId) : null);
   const txn = await prisma.financeTransaction.create({
@@ -240,6 +250,9 @@ financeRouter.delete("/transactions/:id", async (req, res) => {
   const userId = requireUserId(req);
   const txn = await ownedTransaction(userId, req.params.id as string);
   assertManual(txn);
+  // Deleting a deposit into a locked goal's account would take money out of it.
+  const intoAccount = txn.kind === "INCOME" ? txn.accountId : txn.kind === "TRANSFER" ? txn.transferAccountId : null;
+  if (intoAccount) await assertAccountUnlocked(userId, intoAccount);
   await prisma.financeTransaction.delete({ where: { id: txn.id } });
   send(res, 200, { id: txn.id }, "Transaction deleted");
 });
@@ -281,7 +294,7 @@ financeRouter.delete("/budgets/:id", async (req, res) => {
   send(res, 200, { id: budget.id }, "Budget removed");
 });
 
-// ── Savings goals ────────────────────────────────────────────────────
+// ── Savings goals (D16), with locks and auto-save (PiggyVest-style) ──
 
 async function checkGoalAccount(userId: string, accountId: string | null | undefined, currency: string) {
   if (!accountId) return;
@@ -289,15 +302,45 @@ async function checkGoalAccount(userId: string, accountId: string | null | undef
   if (account.currency !== currency) throw createApiError(400, `Link an account in ${currency}`);
 }
 
+function checkLockDate(lockedUntil: Date | null | undefined, today: Date) {
+  if (lockedUntil && startOfDayUTC(lockedUntil) <= today) throw createApiError(400, "Pick an unlock date after today");
+}
+
+/** The auto-save columns for a rule: null clears it, undefined leaves it. */
+async function autoSaveData(userId: string, goal: { accountId: string | null; currency: string }, rule: AutoSaveInput | null | undefined, today: Date) {
+  if (rule === undefined) return {};
+  if (rule === null) {
+    return { autoSaveAmountMinor: null, autoSaveEvery: null, autoSaveMode: null, autoSaveStart: null, autoSaveNext: null, autoSaveFromId: null };
+  }
+  const start = startOfDayUTC(rule.start);
+  // A day of slack: the client sends its own "today", which can be behind UTC.
+  if (start < addDays(today, -1)) throw createApiError(400, "Auto-save starts today or later");
+  const fromId = await checkSourceAccount(userId, goal, rule.fromAccountId);
+  return {
+    autoSaveAmountMinor: BigInt(rule.amountMinor),
+    autoSaveEvery: rule.every,
+    autoSaveMode: rule.mode,
+    autoSaveStart: start,
+    autoSaveNext: start,
+    autoSaveFromId: fromId,
+  };
+}
+
+const goalView = async (userId: string, id: string) => (await listGoalsWithProgress(userId)).find((g) => g.id === id);
+
 financeRouter.get("/goals", async (req, res) => {
   const userId = requireUserId(req);
+  await recordDueAutoSaves(userId);
   send(res, 200, await listGoalsWithProgress(userId));
 });
 
 financeRouter.post("/goals", async (req, res) => {
   const userId = requireUserId(req);
   const input = createGoalSchema.parse(req.body);
+  const today = startOfDayUTC(new Date());
   await checkGoalAccount(userId, input.accountId, input.currency);
+  checkLockDate(input.lockedUntil, today);
+  const accountId = input.accountId ?? null;
   const goal = await prisma.savingsGoal.create({
     data: {
       userId,
@@ -306,34 +349,78 @@ financeRouter.post("/goals", async (req, res) => {
       targetMinor: BigInt(input.targetMinor),
       savedMinor: BigInt(input.savedMinor ?? 0),
       targetDate: input.targetDate ? startOfDayUTC(input.targetDate) : null,
-      accountId: input.accountId ?? null,
+      accountId,
+      lockedUntil: input.lockedUntil ? startOfDayUTC(input.lockedUntil) : null,
+      ...(await autoSaveData(userId, { accountId, currency: input.currency }, input.autoSave, today)),
     },
   });
-  send(res, 201, (await listGoalsWithProgress(userId)).find((g) => g.id === goal.id), "Savings goal added");
+  await recordDueAutoSaves(userId);
+  send(res, 201, await goalView(userId, goal.id), "Savings goal added");
 });
 
 financeRouter.patch("/goals/:id", async (req, res) => {
   const userId = requireUserId(req);
   const goal = await ownedGoal(userId, req.params.id as string);
-  const { archived, ...input } = updateGoalSchema.parse(req.body);
+  const { archived, autoSave, ...input } = updateGoalSchema.parse(req.body);
+  const today = startOfDayUTC(new Date());
+  const targetMinor = input.targetMinor === undefined ? undefined : BigInt(input.targetMinor);
+  const savedMinor = input.savedMinor === undefined ? undefined : BigInt(input.savedMinor);
+  const lockError = lockedChangeError(goal, { targetMinor, savedMinor, archived, accountId: input.accountId, lockedUntil: input.lockedUntil }, today);
+  if (lockError) throw createApiError(400, lockError);
+  if (!isLocked(goal, today)) checkLockDate(input.lockedUntil, today);
   await checkGoalAccount(userId, input.accountId, goal.currency);
+  const accountId = input.accountId === undefined ? goal.accountId : input.accountId;
   await prisma.savingsGoal.update({
     where: { id: goal.id },
     data: defined({
       ...input,
-      targetMinor: input.targetMinor === undefined ? undefined : BigInt(input.targetMinor),
-      savedMinor: input.savedMinor === undefined ? undefined : BigInt(input.savedMinor),
+      targetMinor,
+      savedMinor,
       targetDate: input.targetDate === undefined ? undefined : input.targetDate && startOfDayUTC(input.targetDate),
       archivedAt: archived === undefined ? undefined : archived ? new Date() : null,
+      // A new lock date starts a fresh lock.
+      ...(input.lockedUntil === undefined ? {} : { lockedUntil: input.lockedUntil && startOfDayUTC(input.lockedUntil), lockBrokenAt: null }),
+      ...(await autoSaveData(userId, { accountId, currency: goal.currency }, autoSave, today)),
     }),
   });
-  const updated = (await listGoalsWithProgress(userId)).find((g) => g.id === goal.id);
+  await recordDueAutoSaves(userId);
+  const updated = await goalView(userId, goal.id);
   send(res, 200, updated ?? { id: goal.id, archived: true }, "Savings goal updated");
+});
+
+// Add money now: a transfer into the tracked account, or a bump to a hand-kept goal.
+financeRouter.post("/goals/:id/contribute", async (req, res) => {
+  const userId = requireUserId(req);
+  const goal = await ownedGoal(userId, req.params.id as string);
+  if (goal.archivedAt) throw createApiError(400, "That goal is archived");
+  const input = contributeSchema.parse(req.body);
+  const fromId = await checkSourceAccount(userId, goal, input.fromAccountId);
+  await prisma.$transaction((tx) => contribute(tx, goal, BigInt(input.amountMinor), input.date ?? new Date(), fromId));
+  send(res, 201, await goalView(userId, goal.id), "Saved");
+});
+
+// A REMIND auto-save that's due: record it ("save") or let it pass ("skip").
+financeRouter.post("/goals/:id/auto-save", async (req, res) => {
+  const userId = requireUserId(req);
+  const goal = await ownedGoal(userId, req.params.id as string);
+  const { action } = settleAutoSaveSchema.parse(req.body);
+  await settleAutoSave(userId, goal, action);
+  send(res, 200, await goalView(userId, goal.id), action === "save" ? "Saved" : "Skipped");
+});
+
+// Ending a lock early is allowed but deliberate, and stays on the record.
+financeRouter.post("/goals/:id/break-lock", async (req, res) => {
+  const userId = requireUserId(req);
+  const goal = await ownedGoal(userId, req.params.id as string);
+  if (!isLocked(goal, new Date())) throw createApiError(400, "This goal isn't locked");
+  await prisma.savingsGoal.update({ where: { id: goal.id }, data: { lockBrokenAt: new Date() } });
+  send(res, 200, await goalView(userId, goal.id), "Lock broken");
 });
 
 financeRouter.delete("/goals/:id", async (req, res) => {
   const userId = requireUserId(req);
   const goal = await ownedGoal(userId, req.params.id as string);
+  if (isLocked(goal, new Date())) throw createApiError(400, `This goal is locked until ${toDateKey(goal.lockedUntil!)}`);
   await prisma.savingsGoal.delete({ where: { id: goal.id } });
   send(res, 200, { id: goal.id }, "Savings goal deleted");
 });

@@ -89,6 +89,15 @@ export const monthSchema = z.object({
 export const createBudgetSchema = z.object({ categoryId: z.string().min(1), amountMinor: positiveMinor, currency });
 export const updateBudgetSchema = z.object({ amountMinor: positiveMinor }).strict();
 
+// Auto-save (PiggyVest-style): `fromAccountId` is needed when the goal tracks an account.
+export const autoSaveSchema = z.object({
+  amountMinor: positiveMinor,
+  every: z.enum(["DAILY", "WEEKLY", "MONTHLY"]),
+  mode: z.enum(["REMIND", "RECORD"]),
+  start: z.coerce.date(),
+  fromAccountId: z.string().min(1).nullable().optional(),
+});
+
 export const createGoalSchema = z.object({
   name,
   targetMinor: positiveMinor,
@@ -96,6 +105,8 @@ export const createGoalSchema = z.object({
   savedMinor: minor.min(0).optional(),
   targetDate: z.coerce.date().nullable().optional(),
   accountId: z.string().min(1).nullable().optional(),
+  lockedUntil: z.coerce.date().nullable().optional(),
+  autoSave: autoSaveSchema.nullable().optional(),
 });
 
 export const updateGoalSchema = z
@@ -106,5 +117,17 @@ export const updateGoalSchema = z
     targetDate: z.coerce.date().nullable().optional(),
     accountId: z.string().min(1).nullable().optional(),
     archived: z.boolean().optional(),
+    lockedUntil: z.coerce.date().nullable().optional(),
+    autoSave: autoSaveSchema.nullable().optional(),
   })
   .strict();
+
+export type AutoSaveInput = z.infer<typeof autoSaveSchema>;
+
+export const contributeSchema = z.object({
+  amountMinor: positiveMinor,
+  date: z.coerce.date().optional(),
+  fromAccountId: z.string().min(1).nullable().optional(),
+});
+
+export const settleAutoSaveSchema = z.object({ action: z.enum(["save", "skip"]) });

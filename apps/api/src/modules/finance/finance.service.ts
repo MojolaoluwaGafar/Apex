@@ -1,5 +1,7 @@
 import prisma from "../../database/prisma.js";
 import { createApiError } from "../../shared/errors/ApiError.js";
+import { startOfDayUTC } from "../../shared/utils/dates.js";
+import { isLocked } from "./finance.savings.js";
 import { accountBalances, budgetProgress, monthKey, monthRange, summariseMonth } from "./finance.calc.js";
 
 // Created the first time a user opens Finance, so budgets work straight away.
@@ -158,7 +160,7 @@ export async function monthSummary(userId: string, month = currentMonth()) {
   };
 }
 
-export async function listGoalsWithProgress(userId: string) {
+export async function listGoalsWithProgress(userId: string, now = new Date()) {
   const [goals, accounts] = await Promise.all([
     prisma.savingsGoal.findMany({ where: { userId, archivedAt: null }, orderBy: { createdAt: "asc" } }),
     listAccountsWithBalances(userId, true),
@@ -173,6 +175,9 @@ export async function listGoalsWithProgress(userId: string) {
       progressMinor,
       ratio: g.targetMinor > 0n ? Math.min(1, Math.round((Number(progressMinor) / Number(g.targetMinor)) * 1000) / 1000) : 0,
       reached: progressMinor >= g.targetMinor,
+      locked: isLocked(g, now),
+      // A REMIND auto-save waiting for a tap: its date, else null.
+      autoSaveDue: g.autoSaveMode === "REMIND" && g.autoSaveNext && startOfDayUTC(g.autoSaveNext) <= startOfDayUTC(now) ? g.autoSaveNext : null,
     };
   });
 }

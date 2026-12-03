@@ -26,7 +26,7 @@ PostgreSQL through Prisma 7 (`apps/api/prisma/schema.prisma`) with the `@prisma/
 | `FinanceCategory` | Income or expense category | `name`, `kind`, `color`. Unique on `(userId, kind, name)`; 15 defaults on first use |
 | `FinanceTransaction` | Money in, out or between accounts | `kind` (`INCOME`/`EXPENSE`/`TRANSFER`), `amountMinor` (BIGINT, positive), `date`, `accountId`, `transferAccountId?`, `categoryId?` (SET NULL), `counterparty?` (who it went to or came from, as typed), `status` (`PENDING`/`POSTED`), `provider`, `externalId?` |
 | `Budget` | Monthly limit for an expense category | `categoryId`, `currency`, `amountMinor`. Unique on `(userId, categoryId, currency)` |
-| `SavingsGoal` | Something to save for | `targetMinor`, `savedMinor`, `currency`, `targetDate?`, `accountId?` (progress follows that account) |
+| `SavingsGoal` | Something to save for | `targetMinor`, `savedMinor`, `currency`, `targetDate?`, `accountId?` (progress follows that account), `lockedUntil?`, `lockBrokenAt?`, auto-save rule (`autoSaveAmountMinor`, `autoSaveEvery`, `autoSaveMode`, `autoSaveStart`, `autoSaveNext`, `autoSaveFromId`) (D33) |
 | `Medication` | Something taken regularly or as needed (D17) | `name`, `dosage?`, `timesPerDay` (0 = as needed), `startDate`, `endDate?`, `archivedAt?`, `provider`, `externalId?` |
 | `MedicationDose` | One dose taken or skipped | `date`, `takenAt`, `status` (`TAKEN`/`SKIPPED`) |
 | `SymptomLog` | A symptom on a day | `name`, `severity` (1–10). Several per day allowed |
@@ -65,6 +65,7 @@ Every pillar table has `userId` → `User` with **`onDelete: Cascade`** and an i
 | `20261203210608_add_transaction_counterparty` | `FinanceTransaction.counterparty` |
 | `20261204080000_move_calories_to_nutrition` | Data move (D24): copies `WellnessLog.calories` into a Calories metric in each user's Nutrition area (creating the area if needed), then drops the column |
 | `20261204090000_add_notifications` | `User.reminderPrefs` (JSON, default `{}`) and `NotificationDismissal` (`key` unique per user) |
+| `20261204100000_savings_lock_autosave` | `AutoSaveFrequency`, `AutoSaveMode` enums; `SavingsGoal.lockedUntil`, `lockBrokenAt` and the `autoSave*` columns (D33) |
 
 ```bash
 cd apps/api

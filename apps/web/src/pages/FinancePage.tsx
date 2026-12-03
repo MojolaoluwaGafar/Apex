@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { useAuth } from "../context/AuthContext";
-import { ACCOUNT_TYPE_LABEL, financeApi, type AccountType, type BudgetStatus, type FinanceAccount, type SavingsGoal, type TxnKind } from "../api/finance";
-import { errorMessage, useResource } from "../hooks/useResource";
+import { ACCOUNT_TYPE_LABEL, financeApi, type AccountType, type BudgetStatus, type FinanceAccount, type TxnKind } from "../api/finance";
+import { useResource } from "../hooks/useResource";
 import { Card, Columns, Empty, EntryList, EntryRow, ErrorText, Field, FormGrid, Loading, PageHeader, StatGrid, StatTile, SubmitRow } from "../components/ui";
-import { IconInfo, IconTarget } from "../components/icons";
+import { IconInfo } from "../components/icons";
 import { COMMON_CURRENCIES, formatMoney, formatMoneyShort, parseMoney } from "../utils/money";
 import { formatDay, todayInput } from "../utils/format";
 import { SOMEONE_ELSE, buildTxnInput, flowLabel, isSendingOut } from "../features/finance/txnForm";
+import { useAction } from "../features/finance/useAction";
+import { GoalsCard } from "../features/finance/SavingsGoals";
 
 const loadSummary = (t: string) => financeApi.summary(t);
 const loadAccounts = (t: string) => financeApi.accounts.list(t);
@@ -17,26 +19,6 @@ const loadGoals = (t: string) => financeApi.goals.list(t);
 const loadParties = (t: string) => financeApi.counterparties(t);
 
 const KIND_LABEL: Record<TxnKind, string> = { EXPENSE: "Spent", INCOME: "Received", TRANSFER: "Moved" };
-
-/** Runs an async action, keeping its error next to the form that started it. */
-function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = async (action: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      return true;
-    } catch (err) {
-      setError(errorMessage(err));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, error, setError, run };
-}
 
 export function FinancePage() {
   const { token } = useAuth();
@@ -451,97 +433,6 @@ function BudgetsCard({
         <button type="submit" className="btn btn-primary" disabled={busy}>Set</button>
       </form>
       {error && <ErrorText>{error}</ErrorText>}
-    </Card>
-  );
-}
-
-// ── Savings goals ────────────────────────────────────────────────────
-
-function GoalsCard({ goals, accounts, onDone }: { goals: SavingsGoal[]; accounts: FinanceAccount[]; onDone: () => Promise<unknown> }) {
-  const { token } = useAuth();
-  const [form, setForm] = useState({ name: "", target: "", accountId: "", currency: accounts[0]?.currency ?? "NGN" });
-  const [adding, setAdding] = useState(false);
-  const { busy, error, setError, run } = useAction();
-
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!token) return;
-    const linked = accounts.find((a) => a.id === form.accountId);
-    const currency = linked?.currency ?? form.currency;
-    const targetMinor = parseMoney(form.target, currency);
-    if (!targetMinor || targetMinor <= 0) return setError("Enter a target above 0.");
-    const ok = await run(() => financeApi.goals.create(token, { name: form.name, targetMinor, currency, ...(linked ? { accountId: linked.id } : {}) }));
-    if (ok) {
-      setForm({ ...form, name: "", target: "" });
-      setAdding(false);
-      await onDone();
-    }
-  };
-
-  const addSaved = async (g: SavingsGoal) => {
-    if (!token) return;
-    const input = window.prompt(`Add to "${g.name}" (${g.currency})`, "");
-    if (!input) return;
-    const minor = parseMoney(input, g.currency);
-    if (minor === null) return window.alert("That isn't an amount.");
-    await financeApi.goals.update(token, g.id, { savedMinor: Math.max(0, g.savedMinor + minor) });
-    await onDone();
-  };
-
-  const remove = async (g: SavingsGoal) => {
-    if (!token || !window.confirm(`Delete the goal "${g.name}"?`)) return;
-    await financeApi.goals.remove(token, g.id);
-    await onDone();
-  };
-
-  return (
-    <Card
-      title="Savings goals"
-      icon={<IconTarget />}
-      aside={
-        <button type="button" className="link" onClick={() => setAdding((v) => !v)}>
-          {adding ? "Close" : "Add"}
-        </button>
-      }
-    >
-      {goals.length === 0 && !adding && <Empty>Saving for something? Add a goal and link it to a savings account to track it automatically.</Empty>}
-      {goals.map((g) => (
-        <div key={g.id} className="budget-row">
-          <div className="spend-label">
-            <span>{g.reached ? "✓ " : ""}{g.name}</span>
-            <span className="num">{formatMoney(g.progressMinor, g.currency)} / {formatMoney(g.targetMinor, g.currency)}</span>
-          </div>
-          <div className="progress" aria-hidden>
-            <span style={{ width: `${g.ratio * 100}%`, ...(g.reached ? { background: "var(--success)" } : {}) }} />
-          </div>
-          <div className="budget-meta">
-            <span>{g.accountId ? `Tracks ${accounts.find((a) => a.id === g.accountId)?.name ?? "an archived account"}` : "Updated by hand"}</span>
-            <span style={{ display: "flex", gap: 10 }}>
-              {!g.accountId && <button type="button" className="link" onClick={() => void addSaved(g)}>Add money</button>}
-              <button type="button" className="link" onClick={() => void remove(g)}>Delete</button>
-            </span>
-          </div>
-        </div>
-      ))}
-      {adding && (
-        <FormGrid onSubmit={submit}>
-          <Field label="Goal" wide>
-            <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Emergency fund" maxLength={60} />
-          </Field>
-          <Field label="Target">
-            <input required inputMode="decimal" value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} placeholder="0.00" />
-          </Field>
-          <Field label="Track an account">
-            <select value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })}>
-              <option value="">No, update by hand</option>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>{a.name} · {a.currency}</option>
-              ))}
-            </select>
-          </Field>
-          <SubmitRow busy={busy} label="Add goal" error={error} />
-        </FormGrid>
-      )}
     </Card>
   );
 }

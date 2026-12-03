@@ -464,11 +464,12 @@ model FinanceAccount {
   externalId          String?
   archivedAt          DateTime?
 
-  userId       String
-  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions FinanceTransaction[] @relation("TransactionAccount")
-  transfersIn  FinanceTransaction[] @relation("TransferTarget")
-  savingsGoals SavingsGoal[]
+  userId        String
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions  FinanceTransaction[] @relation("TransactionAccount")
+  transfersIn   FinanceTransaction[] @relation("TransferTarget")
+  savingsGoals  SavingsGoal[]
+  autoSaveGoals SavingsGoal[]        @relation("AutoSaveFrom")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -544,6 +545,17 @@ model Budget {
   @@unique([userId, categoryId, currency])
 }
 
+enum AutoSaveFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum AutoSaveMode {
+  REMIND
+  RECORD
+}
+
 model SavingsGoal {
   id          String    @id @default(cuid())
   name        String
@@ -553,6 +565,24 @@ model SavingsGoal {
   savedMinor  BigInt    @default(0)
   targetDate  DateTime? @db.Date
   archivedAt  DateTime?
+
+  // Locked savings (PiggyVest-style, but a commitment, not a hold on real
+  // money): until this date Apex refuses to lower or archive the goal, or
+  // record money leaving its linked account. Breaking early is recorded.
+  lockedUntil  DateTime? @db.Date
+  lockBrokenAt DateTime?
+
+  // Auto-save: a contribution every DAILY/WEEKLY/MONTHLY from `autoSaveStart`.
+  // REMIND asks for a one-tap confirm on each date; RECORD records it on its
+  // own (for a real standing order at the bank). `autoSaveNext` is the next
+  // occurrence not yet recorded or skipped.
+  autoSaveAmountMinor BigInt?
+  autoSaveEvery       AutoSaveFrequency?
+  autoSaveMode        AutoSaveMode?
+  autoSaveStart       DateTime?          @db.Date
+  autoSaveNext        DateTime?          @db.Date
+  autoSaveFromId      String?
+  autoSaveFrom        FinanceAccount?    @relation("AutoSaveFrom", fields: [autoSaveFromId], references: [id], onDelete: SetNull)
 
   accountId String?
   account   FinanceAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)

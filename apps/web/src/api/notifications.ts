@@ -2,7 +2,7 @@ import { apiRequest } from "./client";
 
 // Notifications (D26): one shared reminder service for every pillar.
 
-export const KINDS = ["meds", "tasks", "habits", "interviews", "appointments", "budgets", "followups"] as const;
+export const KINDS = ["meds", "tasks", "habits", "interviews", "appointments", "budgets", "savings", "followups"] as const;
 export type Kind = (typeof KINDS)[number];
 
 export type Reminder = { key: string; kind: Kind; title: string; body: string; page: string; startsAt?: string };
