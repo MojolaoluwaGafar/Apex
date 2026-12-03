@@ -83,3 +83,73 @@ On a phone the app draws edge to edge, under the status bar and the gesture bar.
 - `ANDROID_HOME` was set to `...\Android\Sdk\platform-tools`. It should be the SDK root, `C:\Users\timil\AppData\Local\Android\Sdk`. Android Studio doesn't care, but command-line Gradle does. Fix it in Windows environment variables.
 - `JAVA_HOME` points at JDK 17. Capacitor 9's Android build needs Java 21, so use Android Studio's bundled one (`C:\Program Files\Android\Android Studio\jbr`). Android Studio does that automatically.
 - Java on this network failed with "Network is unreachable" while curl worked: Java tried IPv6 first. `JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` fixed the command-line build.
+
+---
+
+## Stage 2: background GPS for live runs
+
+**What changed:** live runs keep recording with the screen locked in the phone app. In a browser nothing changes: there's no way to do this on the web, and the hint still says to keep the screen on.
+
+### Concept: why the web can't track with the screen locked
+
+When a phone locks, or the browser goes to the background, the operating system freezes the page to save battery. `navigator.geolocation.watchPosition` simply stops delivering fixes. That's why the web tracker asks for a **wake lock**, which keeps the screen on. No web API asks the OS "keep giving me GPS while I'm in the background", and that is deliberate.
+
+A native app *can* ask, but each OS makes it explicit to the user:
+
+- **Android: a foreground service.** A "service" is native code that runs without a screen. Marking it *foreground* (type `location`) tells Android it's doing something the user knows about, and in exchange the OS doesn't kill it. The price is a **persistent notification** ("Apex is tracking your run") that stays for as long as tracking runs. Android 14+ also requires the `FOREGROUND_SERVICE_LOCATION` permission; the plugin declares it.
+- **iOS: a background mode.** `UIBackgroundModes → location` in `Info.plist` says "this app uses location in the background". While a run is tracked, iOS keeps the app alive and shows a blue location indicator in the status bar. Apple reviews whether you really need it, and a run tracker is the textbook case.
+
+### Concept: plugins and `registerPlugin`
+
+The plugin is `@capacitor-community/background-geolocation`: a community plugin, MIT licensed, maintained since Capacitor 2. Installing it adds JS types plus Kotlin and Swift code. On the JS side:
+
+```ts
+const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
+BackgroundGeolocation.addWatcher(options, (location, error) => { ... });
+```
+
+`registerPlugin("BackgroundGeolocation")` returns a proxy object. Calling `addWatcher` sends a message over the bridge to the native class registered under that name. The native side then calls your callback each time the OS reports a location. The JS doesn't know or care whether Kotlin or Swift answered.
+
+`cap sync` is what links the native half in: it adds the plugin's Android module to Gradle and its Swift package to `ios/App/CapApp-SPM/Package.swift`.
+
+### How Apex uses it
+
+`apps/web/src/features/liveRun/locationSource.ts` is the one place that knows where fixes come from:
+
+- `Capacitor.isNativePlatform()` is true in the app, so it uses the plugin with a `backgroundMessage`. Setting that message is what turns on background updates.
+- In a browser it uses `navigator.geolocation`, as before.
+
+The run tracker (`useRunTracker`) just receives `Fix` objects either way. The state machine, splits and saving are untouched, and the tracker already saves every fix to `localStorage`. See [D31](Decisions.md#d31-background-gps-goes-through-one-location-source-backed-by-the-community-plugin-2026-12-03).
+
+### Concept: "When in use" vs. "Always" location
+
+Both OSs split location permission into *while using the app* and *all the time*. A foreground service (Android) or background mode (iOS) started *while you're in the app* only needs "while using". iOS may later offer the user "Always allow?", which is why `Info.plist` also has the `NSLocationAlwaysAndWhenInUseUsageDescription` sentence. Apex never asks for Android's separate `ACCESS_BACKGROUND_LOCATION`, which Google Play heavily restricts, because tracking always starts from an open app.
+
+### Native settings this stage added
+
+- `capacitor.config.ts`: `android.useLegacyBridge: true`. Without it, Android pauses the WebView's message channel after about 5 minutes in the background, and the fixes stop reaching JS. A real long-run bug the plugin documents.
+- `Info.plist`: the "always" usage sentence, and `UIBackgroundModes` → `location`.
+- `android/app/src/main/res/values/strings.xml`: the notification channel name users see in Android settings ("Run tracking").
+
+### Concept: patching a dependency (`pnpm patch`)
+
+Capacitor 9 uses a newer Android build plugin (AGP 9), which rejects one line in the plugin's own `build.gradle`: an old optimisation setting, `proguard-android.txt`. This is the risk that comes with being a few days ahead of the plugin ecosystem. Rather than wait, or copy the plugin into the repo, Apex keeps a **patch**:
+
+- `patches/@capacitor-community__background-geolocation@1.3.2.patch` is a one-line diff.
+- `pnpm-workspace.yaml` → `patchedDependencies` tells pnpm to apply it on every install: yours, Render's, and any new machine's.
+- When the plugin ships a Capacitor 9 release, delete the patch and upgrade.
+
+How it was made: `pnpm patch <pkg>` opens an editable copy of the package, you edit it, then `pnpm patch-commit <folder>` saves the diff. Because a patched package lives in a different `node_modules/.pnpm` folder, run `pnpm cap:sync` afterwards so the Android project points at the patched copy.
+
+### Known limits
+
+- **Android 13+ notification permission:** the tracking notification needs `POST_NOTIFICATIONS`. If the user has refused notifications, tracking still works but the notification is hidden. Asking for notifications properly belongs to the notification work in Part 2.
+- **Voice cues** use the browser's speech engine, which may go quiet while the app is backgrounded. The vibration and the per-kilometre splits are still recorded.
+- **Battery:** high-accuracy GPS with the screen off costs roughly what a dedicated running app does. Tracking stops when the run is finished or discarded, because that removes the watcher.
+
+### How to test it
+
+1. `pnpm cap:sync` in `apps/web`, then run on your phone from Android Studio.
+2. Start a run, lock the phone, and walk for a few minutes. The "Apex is tracking your run" notification should be showing.
+3. Unlock: distance and route should include the locked stretch.
+4. Plugged in with `chrome://inspect` open, you can watch fixes arrive in the console while the screen is off.

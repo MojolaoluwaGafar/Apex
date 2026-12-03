@@ -6,3 +6,5 @@ allowBuilds:
   bcrypt: true
   esbuild: true
   prisma: true
+patchedDependencies:
+  '@capacitor-community/background-geolocation@1.3.2': patches/@capacitor-community__background-geolocation@1.3.2.patch

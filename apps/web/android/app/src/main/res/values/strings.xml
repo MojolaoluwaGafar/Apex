@@ -4,4 +4,7 @@
     <string name="title_activity_main">Apex</string>
     <string name="package_name">app.apex.life</string>
     <string name="custom_url_scheme">app.apex.life</string>
+    <!-- Background GPS plugin: the notification channel users see in
+         Android's app settings while a run is being tracked (D31). -->
+    <string name="capacitor_background_geolocation_notification_channel_name">Run tracking</string>
 </resources>

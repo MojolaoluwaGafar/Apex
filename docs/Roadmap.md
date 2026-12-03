@@ -70,6 +70,7 @@ Two asks, both building on things already in motion:
 
 **Mobile, built so far** (learning log: [Mobile-Notes.md](Mobile-Notes.md)):
 - **Stage 1: Capacitor shell.** Capacitor 9 wraps the web app for Android and iOS (`apps/web/android`, `apps/web/ios`, app ID `app.apex.life`). The app bundles the web build and calls the Render API by absolute URL ([D30](Decisions.md#d30-the-mobile-app-bundles-the-web-build-and-calls-the-api-by-absolute-url-2026-12-03)). The debug APK builds on Windows; iOS needs a Mac with Xcode.
+- **Stage 2: background GPS.** Live runs keep tracking with the phone locked in the app: an Android foreground service with a "tracking your run" notification, and iOS's location background mode, through one location source the run tracker reads from ([D31](Decisions.md#d31-background-gps-goes-through-one-location-source-backed-by-the-community-plugin-2026-12-03)). The browser version is unchanged.
 
 **Also new:** the mobile build is explicitly meant to teach, not just ship — the builder hasn't made a mobile app before and wants to learn from doing this one. See [D29](Decisions.md#d29-the-mobile-app-is-also-a-learning-project-2026-12-02).
 

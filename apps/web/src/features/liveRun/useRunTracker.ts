@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { averagePace, recentPace, type Fix } from "./geo";
 import { clearTracker, elapsedSec, loadTracker, saveTracker, trackerReducer } from "./tracker";
+import { canTrackInBackground, watchLocation, type LocationError } from "./locationSource";
 
 export type GpsStatus = "waiting" | "weak" | "good" | "denied" | "unavailable";
 
@@ -37,9 +38,7 @@ function spokenDuration(sec: number): string {
 export function useRunTracker() {
   const [state, dispatch] = useReducer(trackerReducer, undefined, loadTracker);
   const [lastFix, setLastFix] = useState<Fix | null>(null);
-  const [gpsError, setGpsError] = useState<"denied" | "unavailable" | null>(
-    typeof navigator !== "undefined" && !("geolocation" in navigator) ? "unavailable" : null,
-  );
+  const [gpsError, setGpsError] = useState<LocationError | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [wakeLockOn, setWakeLockOn] = useState(false);
   const [voice, setVoice] = useState(readVoicePref);
@@ -48,24 +47,18 @@ export function useRunTracker() {
   useEffect(() => saveTracker(state), [state]);
 
   // GPS: watch from the moment the tracker is on screen, so there's a fix before Start.
+  // In the phone app this keeps going with the screen locked (locationSource.ts).
   const active = state.status !== "finished";
   useEffect(() => {
-    if (!active || !("geolocation" in navigator)) return;
-    const id = navigator.geolocation.watchPosition(
-      (pos) => {
-        const fix: Fix = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, t: pos.timestamp };
+    if (!active) return;
+    return watchLocation(
+      (fix: Fix) => {
         setGpsError(null);
         setLastFix(fix);
         dispatch({ type: "fix", fix });
       },
-      // Only a permission denial is final. Timeouts and "position unavailable"
-      // happen transiently on phones; the fix-age check shows them as "waiting".
-      (err) => {
-        if (err.code === err.PERMISSION_DENIED) setGpsError("denied");
-      },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
+      setGpsError,
     );
-    return () => navigator.geolocation.clearWatch(id);
   }, [active]);
 
   // Clock tick for the timer and GPS freshness.
@@ -145,6 +138,7 @@ export function useRunTracker() {
     gps,
     lastFix,
     wakeLockOn,
+    background: canTrackInBackground(),
     voice,
     toggleVoice,
     currentPace: state.status === "running" && fixAge < 15 ? recentPace(segment) : null,

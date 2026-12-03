@@ -205,7 +205,13 @@ export function LiveRun({ onClose, onSaved }: { onClose: () => void; onSaved: ()
           )}
 
           {state.status !== "idle" && (
-            <div className="live-hint">{t.wakeLockOn ? "Screen will stay on." : "Keep the screen on. Tracking stops if the phone locks."}</div>
+            <div className="live-hint">
+              {t.background
+                ? "You can lock your phone. Tracking keeps going."
+                : t.wakeLockOn
+                  ? "Screen will stay on."
+                  : "Keep the screen on. Tracking stops if the phone locks."}
+            </div>
           )}
         </div>
       </div>

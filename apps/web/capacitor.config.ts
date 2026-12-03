@@ -12,6 +12,10 @@ const config: CapacitorConfig = {
     // The app is served from https://localhost inside the WebView; the API is
     // on Render over HTTPS, so no plain-HTTP traffic is needed.
     allowMixedContent: false,
+    // Background GPS (D31): the newer message channel between native code and
+    // the WebView stalls after ~5 minutes in the background, so fixes from a
+    // locked phone would stop reaching the run tracker. The legacy bridge doesn't.
+    useLegacyBridge: true,
   },
 };
 
