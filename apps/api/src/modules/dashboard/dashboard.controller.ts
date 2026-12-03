@@ -3,7 +3,7 @@ import prisma from "../../database/prisma.js";
 import { requireUserId } from "../../shared/utils/crud.js";
 import { addDays, startOfDayUTC, startOfWeekUTC } from "../../shared/utils/dates.js";
 import { listHabitsWithProgress } from "../habits/habits.service.js";
-import { getRecommendations } from "../coach/coach.service.js";
+import { getCoachFeed } from "../coach/coach.service.js";
 import { monthSummary } from "../finance/finance.service.js";
 import { listMedications } from "../health/health.service.js";
 import { jobsSummary } from "../jobs/jobs.service.js";
@@ -46,7 +46,7 @@ export async function getDashboardSummary(req: Request, res: Response) {
     prisma.wellnessLog.findUnique({ where: { userId_date: { userId, date: today } } }),
     listHabitsWithProgress(userId),
     prisma.goal.findMany({ where: { userId, weekStart }, select: { done: true } }),
-    getRecommendations(userId),
+    getCoachFeed(userId),
     monthSummary(userId),
     listMedications(userId),
     jobsSummary(userId),
@@ -89,6 +89,8 @@ export async function getDashboardSummary(req: Request, res: Response) {
         .sort((a, b) => b.streak - a.streak)
         .map((h) => ({ name: h.name, days: h.streak })),
       topRecommendations: coach.recommendations.slice(0, 3),
+      // Warnings that cleared this week fill any spare room, as good news.
+      coachResolved: coach.resolved.slice(0, Math.max(0, 3 - coach.recommendations.length)),
     },
   });
 }

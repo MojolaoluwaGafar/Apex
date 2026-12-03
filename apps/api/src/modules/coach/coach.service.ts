@@ -6,6 +6,7 @@ import { hiddenBuiltinKeys } from "../areas/areas.service.js";
 import { buildRecommendations, type CoachContext } from "./coach.rules.js";
 import { buildAreaRecommendations, type CoachArea } from "./coach.areaRules.js";
 import { dailyValues } from "../areas/areas.stats.js";
+import { annotate, planFlagSync, recentlyResolved } from "./coach.memory.js";
 
 const SEVERITY_ORDER = { warning: 0, info: 1, positive: 2 } as const;
 
@@ -94,4 +95,35 @@ export async function getRecommendations(userId: string, now: Date = new Date())
   const recommendations = [...builtin, ...fromAreas].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
   const { areaInfo: _info, ...rest } = context;
   return { context: rest, recommendations };
+}
+
+/**
+ * The recommendations plus the coach's memory of them (D27 phase 1): syncs the
+ * CoachFlag rows, then says how long each rule has been firing and which
+ * warnings cleared in the last week.
+ */
+export async function getCoachFeed(userId: string, now: Date = new Date()) {
+  const { context, recommendations } = await getRecommendations(userId, now);
+  const existing = await prisma.coachFlag.findMany({ where: { userId } });
+  const plan = planFlagSync(recommendations, existing, now);
+
+  await prisma.$transaction([
+    prisma.coachFlag.createMany({
+      data: plan.create.map((r) => ({ ...r, userId, firstSeenAt: now, lastSeenAt: now })),
+      skipDuplicates: true, // two tabs loading at once
+    }),
+    ...plan.reopen.map(({ keepFirstSeen, ...r }) =>
+      prisma.coachFlag.updateMany({
+        where: { userId, ruleId: r.ruleId },
+        data: { title: r.title, severity: r.severity, lastSeenAt: now, resolvedAt: null, ...(keepFirstSeen ? {} : { firstSeenAt: now }) },
+      }),
+    ),
+    ...plan.touch.map((r) =>
+      prisma.coachFlag.updateMany({ where: { userId, ruleId: r.ruleId }, data: { title: r.title, severity: r.severity, lastSeenAt: now } }),
+    ),
+    prisma.coachFlag.updateMany({ where: { userId, ruleId: { in: plan.resolve }, resolvedAt: null }, data: { resolvedAt: now } }),
+  ]);
+
+  const flags = await prisma.coachFlag.findMany({ where: { userId } });
+  return { context, recommendations: annotate(recommendations, flags, now), resolved: recentlyResolved(flags, now) };
 }

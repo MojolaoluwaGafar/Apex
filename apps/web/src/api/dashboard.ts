@@ -1,5 +1,5 @@
 import { apiRequest } from "./client";
-import type { Recommendation } from "./modules";
+import type { Recommendation, ResolvedFlag } from "./modules";
 
 export type DashboardSummary = {
   today: {
@@ -30,6 +30,7 @@ export type DashboardSummary = {
   };
   streaks: { name: string; days: number }[];
   topRecommendations: Recommendation[];
+  coachResolved: ResolvedFlag[];
 };
 
 export function fetchDashboardSummary(token: string): Promise<DashboardSummary> {

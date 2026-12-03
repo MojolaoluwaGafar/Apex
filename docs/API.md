@@ -148,7 +148,8 @@ Reminders from every pillar, derived on read; only dismissals and settings are s
              "spentThisMonth": { "currency", "amountMinor" } | null, "medsDue", "medsTaken" },
   "weeklyProgress": { "runningKm", "footballSessions", "codingHours", "habitCheckIns", "goalsDone", "goalsTotal" },
   "streaks": [{ "name", "days" }],
-  "topRecommendations": [/* first 3 coach recommendations */]
+  "topRecommendations": [/* first 3 coach recommendations */],
+  "coachResolved": [/* recently cleared warnings, filling any of the 3 slots left */]
 }
 ```
 
@@ -162,8 +163,11 @@ Reminders from every pillar, derived on read; only dismissals and settings are s
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/coach/recommendations` | `{ recommendations: [{ id, pillar, severity, title, detail, areaId?, areaName?, color? }], claudeAvailable }`. `severity` is `warning`, `info` or `positive`. `pillar` is `area` for custom areas, with the area fields set. |
-| POST | `/coach/advice` | `{ advice, model }`, where `advice` is Markdown written by Claude. Returns 503 when `ANTHROPIC_API_KEY` isn't set. Uses API credits. |
+| GET | `/coach/recommendations` | `{ recommendations: [{ id, pillar, severity, title, detail, areaId?, areaName?, color?, flaggedSince?, flaggedDays? }], resolved: [{ ruleId, title, flaggedSince, resolvedAt }], claudeAvailable }`. `severity` is `warning`, `info` or `positive`. `pillar` is `area` for custom areas, with the area fields set. `flaggedDays` is whole days the rule has been firing (0 = new today; absent on `positive`). `resolved` lists warnings that cleared in the last 7 days (D27). |
+| GET | `/coach/messages` | `{ messages: [{ id, role: USER \| COACH, content, createdAt }], claudeAvailable }`: the saved Claude thread, oldest first. |
+| POST | `/coach/advice` | `{ messages }` (the whole thread). Asks Claude for fresh advice that builds on the thread so far; saves the request and the Markdown answer. Returns 503 when `ANTHROPIC_API_KEY` isn't set. Uses API credits. |
+| POST | `/coach/messages` | Body `{ content }` (1–2000 chars). A reply to the coach; returns 201 `{ messages }`. Same 503 and credits as above. |
+| DELETE | `/coach/messages` | "Start fresh": clears the thread. `{ messages: [] }` |
 
 Generic rules for custom areas (spec-areas 4.7), at most 3 per area: weekly target missed last week, behind pace this week (sum and yes/no metrics), over a less-is-better limit, a 3-week slide of at least 20%, a daily-target streak that just broke, target met 3 full weeks running (only weeks with entries count), and an area that has gone quiet for 7 days after 4+ active days in the 3 weeks before (which replaces the others for that area). Weeks before a metric existed don't count unless entries were back-logged into them.
 

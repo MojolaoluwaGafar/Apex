@@ -27,6 +27,8 @@ model User {
 
   tasks                  Task[]
   notificationDismissals NotificationDismissal[]
+  coachFlags             CoachFlag[]
+  coachMessages          CoachMessage[]
   runs                   Run[]
   footballSessions       FootballSession[]
   clubProgress           ClubProgress[]
@@ -878,4 +880,43 @@ model NotificationDismissal {
 
   @@unique([userId, key])
   @@index([userId, dismissedAt])
+}
+
+// ── Coach memory (D27 phase 1) ─────────────────────────────────────────
+// The rules stay derived on read (D5); this only remembers when each rule
+// first fired and when it stopped, so the coach can say "flagged 9 days ago"
+// or "resolved". One row per rule id; a rule that fires again reopens it.
+model CoachFlag {
+  id          String    @id @default(cuid())
+  ruleId      String
+  title       String
+  severity    String
+  firstSeenAt DateTime
+  lastSeenAt  DateTime
+  resolvedAt  DateTime?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ruleId])
+}
+
+enum CoachRole {
+  USER
+  COACH
+}
+
+// The Claude coach thread: what the user asked and what the coach said.
+// The data snapshot is rebuilt on every call, never stored.
+model CoachMessage {
+  id        String    @id @default(cuid())
+  role      CoachRole
+  content   String
+  model     String?
+  createdAt DateTime  @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

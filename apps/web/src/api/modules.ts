@@ -248,13 +248,25 @@ export type Recommendation = {
   areaId?: string;
   areaName?: string;
   color?: string;
+  /** When this rule started firing (D27 memory). Absent on positive notes. */
+  flaggedSince?: string;
+  /** Whole days it has been firing; 0 = new today. */
+  flaggedDays?: number;
 };
+
+/** A warning that cleared in the last week. */
+export type ResolvedFlag = { ruleId: string; title: string; flaggedSince: string; resolvedAt: string };
+
+export type CoachMessage = { id: string; role: "USER" | "COACH"; content: string; createdAt: string };
 
 export const insightsApi = {
   overview: (token: string, weeks = 12) =>
     apiRequest<AnalyticsOverview>(`/analytics/overview?weeks=${weeks}`, { token }),
   recommendations: (token: string) =>
-    apiRequest<{ recommendations: Recommendation[]; claudeAvailable: boolean }>("/coach/recommendations", { token }),
-  advice: (token: string) =>
-    apiRequest<{ advice: string; model: string }>("/coach/advice", { method: "POST", token }),
+    apiRequest<{ recommendations: Recommendation[]; resolved: ResolvedFlag[]; claudeAvailable: boolean }>("/coach/recommendations", { token }),
+  thread: (token: string) => apiRequest<{ messages: CoachMessage[]; claudeAvailable: boolean }>("/coach/messages", { token }),
+  /** Fresh advice that builds on the thread so far. */
+  advice: (token: string) => apiRequest<{ messages: CoachMessage[] }>("/coach/advice", { method: "POST", token }),
+  reply: (token: string, content: string) => apiRequest<{ messages: CoachMessage[] }>("/coach/messages", { method: "POST", token, body: { content } }),
+  startFresh: (token: string) => apiRequest<{ messages: CoachMessage[] }>("/coach/messages", { method: "DELETE", token }),
 };

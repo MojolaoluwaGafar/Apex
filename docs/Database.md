@@ -8,6 +8,8 @@ PostgreSQL through Prisma 7 (`apps/api/prisma/schema.prisma`) with the `@prisma/
 |---|---|---|
 | `User` | Account | `email` (unique), bcrypt `password`, `role` (`USER`/`ADMIN`), `onboardedAt` (null shows onboarding), `interests` (picked aspect keys, D21), `reminderPrefs` (JSON: which reminder kinds are on and when, D26) |
 | `Task` | Daily to-dos | `title`, `done`, `dueDate?` |
+| `CoachFlag` | When a coach rule started and stopped firing (D27) | `ruleId` (unique per user), `title`, `severity`, `firstSeenAt`, `lastSeenAt`, `resolvedAt?`. Recommendations themselves stay derived |
+| `CoachMessage` | A turn in the Claude coach thread (D27) | `role` (`USER`/`COACH`), `content`, `model?`, `createdAt`. The data snapshot sent with each call is not stored |
 | `NotificationDismissal` | A reminder the user dismissed (D26) | `key` (e.g. `task:<id>`, `med:<id>:<date>`), `dismissedAt`. Unique on `(userId, key)`; pruned after 60 days. Reminders themselves are derived, never stored |
 | `Run` | One run | `date`, `distanceKm`, `durationSec`, `effort?` 1–10, `route?`, `weather?`, `shoe?`, `notes?`, `routePoints?` (JSONB GPS trace `[lat, lng, sec][]` from live tracking) |
 | `FootballSession` | Training or match | `type` (`TRAINING`/`MATCH`), `minutes`, `position?`, `opponent?`, `goals`, `assists`, `chances`, `tackles`, `rating?` 1–10, `coachFeedback?`, `clipUrl?` |
@@ -66,6 +68,7 @@ Every pillar table has `userId` → `User` with **`onDelete: Cascade`** and an i
 | `20261204080000_move_calories_to_nutrition` | Data move (D24): copies `WellnessLog.calories` into a Calories metric in each user's Nutrition area (creating the area if needed), then drops the column |
 | `20261204090000_add_notifications` | `User.reminderPrefs` (JSON, default `{}`) and `NotificationDismissal` (`key` unique per user) |
 | `20261204100000_savings_lock_autosave` | `AutoSaveFrequency`, `AutoSaveMode` enums; `SavingsGoal.lockedUntil`, `lockBrokenAt` and the `autoSave*` columns (D33) |
+| `20261204110000_coach_memory` | `CoachRole` enum; `CoachFlag` (unique per user and rule) and `CoachMessage` (D27 phase 1) |
 
 ```bash
 cd apps/api

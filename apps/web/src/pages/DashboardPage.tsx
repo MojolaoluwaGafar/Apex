@@ -265,7 +265,7 @@ export function DashboardPage({ onNavigate }: { onNavigate: (page: PageId) => vo
               </button>
             }
           >
-            {s && s.topRecommendations.length > 0 ? <RecommendationList items={s.topRecommendations} /> : <Empty>Nothing to flag. Keep logging.</Empty>}
+            {s && s.topRecommendations.length + s.coachResolved.length > 0 ? <RecommendationList items={s.topRecommendations} resolved={s.coachResolved} /> : <Empty>Nothing to flag. Keep logging.</Empty>}
           </Card>
         }
         side={
