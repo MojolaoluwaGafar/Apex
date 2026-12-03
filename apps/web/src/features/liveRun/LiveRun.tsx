@@ -158,7 +158,11 @@ export function LiveRun({ onClose, onSaved }: { onClose: () => void; onSaved: ()
                 <span>Start</span>
               </button>
               <div className="live-hint">
-                {t.gps === "good" ? "Keep this screen open while you run. Apex keeps it awake." : "Head outside for a clearer signal. You can start any time."}
+                {t.gps === "good"
+                  ? t.background
+                    ? "Ready. Once you start, you can lock your phone."
+                    : "Keep this screen open while you run. Apex keeps it awake."
+                  : "GPS takes 10–40 seconds to lock on outdoors. Distance starts counting at “GPS ready”, so wait for it to catch your first metres."}
               </div>
             </>
           )}

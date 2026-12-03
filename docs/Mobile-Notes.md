@@ -153,3 +153,48 @@ How it was made: `pnpm patch <pkg>` opens an editable copy of the package, you e
 2. Start a run, lock the phone, and walk for a few minutes. The "Apex is tracking your run" notification should be showing.
 3. Unlock: distance and route should include the locked stretch.
 4. Plugged in with `chrome://inspect` open, you can watch fixes arrive in the console while the screen is off.
+
+---
+
+## Stage 2b: fixes from the first real-phone test (Samsung A17 5G)
+
+First test on a real phone, walking home. Three problems:
+
+| What you saw | Cause | Fix |
+|---|---|---|
+| No tracking notification while locked | Android 13+ hides every notification from an app that hasn't been granted **notification permission**, and nothing asked for it. | The app now asks for location, then notifications, *before* tracking starts. |
+| Distance slow to start | The tracker only counts fixes accurate to 30 m. For the first 10 to 40 seconds Android hands out rough Wi-Fi/cell fixes while the GPS locks on. Fixes implying more than 43 km/h are rejected as glitches, so a stretch by car or bus never counts. | Working as intended for runs. The start screen now says to wait for "GPS ready". |
+| Logged out every time the app closed | On launch the app re-checks your saved login with the server. **Any** failure deleted it, and Render's free tier is asleep at launch, so the first check usually failed. | Only a 401 (server says the login is invalid) logs you out. Anything else retries (1 s, 2 s, 4 s, then every 8 s) behind a "Waking up the server…" message. |
+
+### Concept: writing your own plugin
+
+No installed plugin asks for Android's notification permission, so Apex now has one of its own: `android/app/src/main/java/app/apex/life/ApexPermissionsPlugin.java`. It's tiny:
+
+```java
+@CapacitorPlugin(
+    name = "ApexPermissions",
+    permissions = { @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) }
+)
+public class ApexPermissionsPlugin extends Plugin {}
+```
+
+- `@CapacitorPlugin(name = ...)` is the name JS uses: `registerPlugin("ApexPermissions")`.
+- `permissions` maps a friendly alias to real Android permission strings.
+- It needs no methods. Capacitor's base `Plugin` class already has `checkPermissions()` and `requestPermissions()`, which work from the declared aliases. Every plugin gets them, which is also how Apex asks the GPS plugin for `location` up front.
+- npm plugins are registered by `cap sync`. A plugin in the app's own code is registered by hand in `MainActivity.onCreate` with `registerPlugin(ApexPermissionsPlugin.class)`, *before* `super.onCreate`, which starts the bridge.
+
+That's the whole plugin model: a named native class, methods marked `@PluginMethod`, and JS calling it by name. The plugins you install from npm are the same shape, just bigger.
+
+### Concept: why the permission order matters
+
+Android 14+ refuses to start a location **foreground service** unless location permission is *already* granted. The plugin used to start its service and ask for permission at the same moment. It recovered once you tapped Allow, but that's fragile. Now:
+
+1. `requestPermissions(["location"])`: refused means "GPS: denied", and no service starts.
+2. `requestPermissions(["notifications"])`: refused still lets tracking work, just with no visible notification.
+3. Only then `addWatcher`.
+
+iOS needs none of this: its plugin asks for location inside `addWatcher`, and background location there doesn't need a notification.
+
+### Samsung: let the app run in the background
+
+Samsung's battery saver is aggressive and can stop background apps, foreground service or not. If tracking still stops with the phone locked: **Settings → Apps → Apex → Battery → Unrestricted**. Also check **Settings → Battery → Background usage limits** and make sure Apex isn't under "Sleeping apps" or "Deep sleeping apps". [dontkillmyapp.com](https://dontkillmyapp.com/samsung) tracks this per manufacturer.

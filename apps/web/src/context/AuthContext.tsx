@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { fetchMe, login as loginRequest, register as registerRequest } from "../api/auth";
 import type { AuthUser, LoginInput, RegisterInput } from "../api/auth";
+import { isSignedOut, retryDelayMs } from "../features/auth/session";
 
 const TOKEN_STORAGE_KEY = "apex.token";
 
@@ -9,6 +10,8 @@ type AuthContextValue = {
   user: AuthUser | null;
   token: string | null;
   isLoading: boolean;
+  /** A saved login is being restored but the server hasn't answered yet (e.g. waking up). */
+  reconnecting: boolean;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
@@ -42,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => readStoredToken());
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(readStoredToken()));
+  const [reconnecting, setReconnecting] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -50,29 +54,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let isActive = true;
+    let timer: number | undefined;
     setIsLoading(true);
 
-    fetchMe(token)
-      .then((me) => {
-        if (isActive) {
+    // Keep trying until the server answers: only a 401 means the login is gone.
+    const attempt = (n: number) => {
+      fetchMe(token)
+        .then((me) => {
+          if (!isActive) return;
           setUser(me);
-        }
-      })
-      .catch(() => {
-        if (isActive) {
-          setToken(null);
-          setUser(null);
-          writeStoredToken(null);
-        }
-      })
-      .finally(() => {
-        if (isActive) {
+          setReconnecting(false);
           setIsLoading(false);
-        }
-      });
+        })
+        .catch((err: unknown) => {
+          if (!isActive) return;
+          if (isSignedOut(err)) {
+            setToken(null);
+            setUser(null);
+            writeStoredToken(null);
+            setReconnecting(false);
+            setIsLoading(false);
+            return;
+          }
+          setReconnecting(true);
+          timer = window.setTimeout(() => attempt(n + 1), retryDelayMs(n));
+        });
+    };
+    attempt(0);
 
     return () => {
       isActive = false;
+      window.clearTimeout(timer);
     };
   }, [token]);
 
@@ -81,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       token,
       isLoading,
+      reconnecting,
       login: async (input) => {
         const result = await loginRequest(input);
         setUser(result.user);
@@ -97,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         writeStoredToken(null);
       },
     }),
-    [user, token, isLoading],
+    [user, token, isLoading, reconnecting],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

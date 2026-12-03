@@ -35,7 +35,7 @@ function readStoredPage(): PageId {
 }
 
 function AppShell() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, reconnecting } = useAuth();
   const [authView, setAuthView] = useState<"login" | "register">("login");
   const [page, setPage] = useState<PageId>(readStoredPage);
 
@@ -55,6 +55,7 @@ function AppShell() {
         <span className="brand-mark">
           <IconBolt />
         </span>
+        {reconnecting && <p className="splash-note">Waking up the server… this can take a minute.</p>}
       </div>
     );
   }

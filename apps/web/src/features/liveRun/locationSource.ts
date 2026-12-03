@@ -28,14 +28,44 @@ export function errorFromPlugin(code: string | undefined): LocationError | null 
 /** True inside the iOS/Android app, where background tracking is available. */
 export const canTrackInBackground = (): boolean => Capacitor.isNativePlatform();
 
+type PermissionResult = Record<string, "granted" | "denied" | "prompt" | "prompt-with-rationale">;
+// Every Capacitor plugin inherits requestPermissions() from the base Plugin
+// class on Android, for the permission aliases it declares.
+type WithPermissions = { requestPermissions(options?: { permissions: string[] }): Promise<PermissionResult> };
+
 // registerPlugin returns a proxy; calls go over the bridge to Kotlin/Swift.
-const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
+const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin & WithPermissions>("BackgroundGeolocation");
+// Apex's own Android plugin (android/app/src/main/java/app/apex/life/ApexPermissionsPlugin.java).
+const ApexPermissions = registerPlugin<WithPermissions>("ApexPermissions");
+
+/**
+ * Android only: ask for location *before* starting the watcher. Android 14+
+ * won't start a location foreground service until it's granted. Then ask for
+ * notifications (Android 13+), without which the tracking notification is
+ * hidden. iOS asks for location inside addWatcher and needs no notification.
+ * Returns false if location was refused.
+ */
+async function askAndroidPermissions(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== "android") return true;
+  try {
+    const loc = await BackgroundGeolocation.requestPermissions({ permissions: ["location"] });
+    if (loc.location !== "granted") return false;
+  } catch {
+    // Fall through: addWatcher asks for location itself.
+  }
+  try {
+    await ApexPermissions.requestPermissions({ permissions: ["notifications"] });
+  } catch {
+    // Tracking works without the notification being visible.
+  }
+  return true;
+}
 
 export function watchLocation(onFix: (fix: Fix) => void, onError: (e: LocationError) => void): StopWatching {
   if (canTrackInBackground()) {
     let id: string | null = null;
     let stopped = false;
-    BackgroundGeolocation.addWatcher(
+    const startWatcher = () => BackgroundGeolocation.addWatcher(
       {
         // Setting a message is what turns on background updates.
         backgroundTitle: "Apex is tracking your run",
@@ -60,6 +90,14 @@ export function watchLocation(onFix: (fix: Fix) => void, onError: (e: LocationEr
       },
       () => onError("unavailable"),
     );
+    void askAndroidPermissions().then((ok) => {
+      if (stopped) return;
+      if (!ok) {
+        onError("denied");
+        return;
+      }
+      startWatcher();
+    });
     return () => {
       stopped = true;
       if (id) void BackgroundGeolocation.removeWatcher({ id });
