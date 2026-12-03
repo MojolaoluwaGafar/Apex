@@ -22,7 +22,7 @@ The script registers the account (or logs in if it already exists) and creates e
 |---|---|
 | Runs | Tue, Thu and Sun. 5 km easy runs and a 9 km long run, with mileage building each week |
 | Football | Training on Mon and Wed, a match on Sat with opponent, rating and coach feedback |
-| Wellness | One log per day: sleep, weight, water, calories, mood |
+| Wellness | One log per day: sleep, weight, water, mood |
 | Workouts | Strength on Mon and Thu, mobility on Fri |
 | Coding | Most weekdays, some weekends |
 | Habits | 3 habits with a realistic, imperfect check-in history |
@@ -84,7 +84,7 @@ For testing one endpoint at a time, for example in Postman or with `curl`. All o
 
 **Wellness**: `POST /recovery/wellness` (posting the same date again updates that day)
 ```json
-{ "date": "2026-11-25", "sleepHours": 7.5, "weightKg": 73.4, "waterL": 2.6, "calories": 2700, "mood": 4 }
+{ "date": "2026-11-25", "sleepHours": 7.5, "weightKg": 73.4, "waterL": 2.6, "mood": 4 }
 ```
 
 **Workout**: `POST /recovery/workouts`

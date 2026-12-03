@@ -11,7 +11,7 @@ PostgreSQL through Prisma 7 (`apps/api/prisma/schema.prisma`) with the `@prisma/
 | `Run` | One run | `date`, `distanceKm`, `durationSec`, `effort?` 1–10, `route?`, `weather?`, `shoe?`, `notes?`, `routePoints?` (JSONB GPS trace `[lat, lng, sec][]` from live tracking) |
 | `FootballSession` | Training or match | `type` (`TRAINING`/`MATCH`), `minutes`, `position?`, `opponent?`, `goals`, `assists`, `chances`, `tackles`, `rating?` 1–10, `coachFeedback?`, `clipUrl?` |
 | `ClubProgress` | Club/trial pipeline | `club`, `stage` (`CONTACTED`/`TRIAL`/`OFFER`/`SIGNED`/`REJECTED`), `date` |
-| `WellnessLog` | One row per user per day | `sleepHours?`, `weightKg?`, `waterL?`, `calories?`, `mood?` 1–5. Unique on `(userId, date)` |
+| `WellnessLog` | One row per user per day | `sleepHours?`, `weightKg?`, `waterL?`, `mood?` 1–5 (calories moved to the Nutrition area, D24). Unique on `(userId, date)` |
 | `Workout` | Strength, mobility, conditioning | `type`, `title`, `durationMin`, `setting` (`GYM`/`HOME`, null for older logs), `routineKey` |
 | `WorkoutExercise` | One exercise in a workout (D20) | `exerciseKey` (static library, not a FK), `position`, `notes`, `userId` (copied from the workout for per-exercise queries) |
 | `WorkoutSet` | One set | `position`, `reps`, `weightKg`, `durationSec`, `warmup`; which are filled depends on the exercise's measure |
@@ -62,6 +62,7 @@ Every pillar table has `userId` → `User` with **`onDelete: Cascade`** and an i
 | `20261127131223_add_onboarding` | `User.onboardedAt` and `User.interests` |
 | `20261127151524_add_jobs` | `JobStage`, `JobWorkMode`, `InterviewKind`, `InterviewOutcome` enums; `JobApplication`, `JobStageChange`, `JobInterview`, `JobContact` |
 | `20261203210608_add_transaction_counterparty` | `FinanceTransaction.counterparty` |
+| `20261204080000_move_calories_to_nutrition` | Data move (D24): copies `WellnessLog.calories` into a Calories metric in each user's Nutrition area (creating the area if needed), then drops the column |
 
 ```bash
 cd apps/api

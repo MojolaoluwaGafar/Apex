@@ -155,7 +155,6 @@ model WellnessLog {
   sleepHours Float?
   weightKg   Float?
   waterL     Float?
-  calories   Int?
   mood       Int? // 1–5
   notes      String?
 

@@ -18,7 +18,7 @@
   Training and match sessions (minutes, position, opponent, goals, assists, chances, tackles, rating, coach feedback, clip links) with season stats and goal contributions per 90, plus a club/trial progress tracker.
 
 - **Strength, recovery and coding pillars** ✅ done
-  Daily wellness log (sleep, weight, water, calories, mood), workouts (strength, mobility, conditioning), and coding sessions (hours, project, commits, features, bugs, concepts learned).
+  Daily wellness log (sleep, weight, water, mood; calories moved to Nutrition, D24), workouts (strength, mobility, conditioning), and coding sessions (hours, project, commits, features, bugs, concepts learned).
 
 - **Sprint 5: Habits & goals** ✅ done
   Daily habits with a 7-day check-in grid, current and best streaks, weekly targets, and weekly goals.
@@ -45,7 +45,7 @@ V1 is feature-complete, plus live run tracking, phases 1–2 of user-defined are
 Early testers (friends, girlfriend) gave feedback: first-time navigation was hard, and they want notifications/reminders, points/badges/levels for improvement, Finance acting more like a locked-savings app (PiggyVest-style), stronger education content, something for entertainment, an AI assistant, and weekly challenges. Before building any of it: a scope audit — does everything already here still belong, and has anything been duplicated under a different aspect's name.
 
 **Found and fixed:**
-- Nutrition (template) duplicated the wellness log's `calories` field (D10). Nutrition now owns food/calorie tracking; the wellness log drops that field ([D24](Decisions.md#d24-nutrition-owns-food-and-calories-the-wellness-log-drops-that-field-2026-11-28)).
+- Nutrition (template) duplicated the wellness log's `calories` field (D10). Nutrition now owns food/calorie tracking; the wellness log drops that field ([D24](Decisions.md#d24-nutrition-owns-food-and-calories-the-wellness-log-drops-that-field-2026-11-28)). **Built 2026-12-04:** existing calorie logs moved into a Nutrition area, not dropped.
 - Career & study (template) overlapped with both Coding & career and Jobs. Keeping it, narrowed to formal study and certifications — distinct from day-to-day coding practice and job hunting.
 - The four templates added for onboarding breadth (D21) — Career & study, Relationships, Nutrition, Creativity — are confirmed as genuinely wanted, not filler, now that Nutrition and Career & study have a clear, non-overlapping purpose.
 - The sheer number of pillars and templates (9 built-ins, 10 templates) is itself likely part of the "hard to navigate at first" feedback, independent of any single screen's design. Onboarding (D21) already scopes what's visible to what a user actually picks; worth a follow-up pass on navigation itself once the items below are built, rather than cutting pillars that are genuinely wanted.

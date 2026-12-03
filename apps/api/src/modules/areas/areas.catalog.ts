@@ -202,11 +202,14 @@ export const AREA_TEMPLATES: AreaTemplate[] = [
     icon: "leaf",
     color: "#65a30d",
     purpose: "Eat well most days without obsessing",
-    description: "Home-cooked meals, fruit and veg, and water.",
+    description: "Calories, home-cooked meals, fruit and veg, and water.",
+    // Calories lives here, not on the wellness log (D24). It's last so the
+    // area's tile keeps leading with meals, not a number to obsess over.
     metrics: [
       { name: "Home-cooked meals", type: "COUNT", targetValue: 10, targetPeriod: "WEEK" },
       { name: "Fruit & veg portions", type: "COUNT", targetValue: 5, targetPeriod: "DAY" },
       { name: "Water", type: "NUMBER", unit: "L", combine: "SUM", targetValue: 2, targetPeriod: "DAY" },
+      { name: "Calories", type: "NUMBER", unit: "kcal", combine: "SUM" },
     ],
   },
   {

@@ -96,7 +96,6 @@ async function seed_() {
       sleepHours: sleep,
       weightKg: round(74 - (days - offset) * 0.02 + between(-0.4, 0.4)),
       waterL: round(between(1.6, 3.2)),
-      calories: Math.round(between(2300, 3100)),
       mood: Math.max(1, Math.min(5, Math.round(3 + sleepBoost * 1.5 + between(-0.6, 0.6)))),
     });
     counts.wellness++;

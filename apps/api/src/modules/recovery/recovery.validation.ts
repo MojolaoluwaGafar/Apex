@@ -7,7 +7,6 @@ export const wellnessSchema = z.object({
   sleepHours: z.number().min(0).max(24).optional(),
   weightKg: z.number().positive().max(400).optional(),
   waterL: z.number().min(0).max(20).optional(),
-  calories: z.number().int().min(0).max(20000).optional(),
   mood: z.number().int().min(1).max(5).optional(),
   notes: optionalText(2000),
 });

@@ -27,7 +27,7 @@ const VIEWS: { id: View; label: string }[] = [
 ];
 
 const MOODS = ["", "1 · Rough", "2 · Low", "3 · OK", "4 · Good", "5 · Great"];
-const emptyDay = { date: todayInput(), sleepHours: "", weightKg: "", waterL: "", calories: "", mood: "", notes: "" };
+const emptyDay = { date: todayInput(), sleepHours: "", weightKg: "", waterL: "", mood: "", notes: "" };
 
 export function RecoveryPage() {
   const { token } = useAuth();
@@ -51,7 +51,7 @@ export function RecoveryPage() {
     const str = (v: number | null) => (v === null ? "" : String(v));
     setDay(
       existing
-        ? { date, sleepHours: str(existing.sleepHours), weightKg: str(existing.weightKg), waterL: str(existing.waterL), calories: str(existing.calories), mood: str(existing.mood), notes: existing.notes ?? "" }
+        ? { date, sleepHours: str(existing.sleepHours), weightKg: str(existing.weightKg), waterL: str(existing.waterL), mood: str(existing.mood), notes: existing.notes ?? "" }
         : { ...emptyDay, date },
     );
   };
@@ -60,7 +60,7 @@ export function RecoveryPage() {
     event.preventDefault();
     if (!token) return;
     const body: WellnessInput = { date: day.date };
-    for (const key of ["sleepHours", "weightKg", "waterL", "calories", "mood"] as const) {
+    for (const key of ["sleepHours", "weightKg", "waterL", "mood"] as const) {
       const v = optionalNumber(day[key]);
       if (v !== undefined) body[key] = v;
     }
@@ -190,7 +190,6 @@ export function RecoveryPage() {
                       w.mood !== null ? `mood ${w.mood}/5` : null,
                       w.waterL !== null ? `${w.waterL} L water` : null,
                       w.weightKg !== null ? `${w.weightKg} kg` : null,
-                      w.calories !== null ? `${w.calories} kcal` : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -225,9 +224,7 @@ export function RecoveryPage() {
                   <Field label="Weight (kg)">
                     <input type="number" step="0.1" min="0" value={day.weightKg} onChange={setD("weightKg")} />
                   </Field>
-                  <Field label="Calories">
-                    <input type="number" min="0" value={day.calories} onChange={setD("calories")} />
-                  </Field>
+                  <p className="form-note">Calories are logged in the Nutrition area.</p>
                   <Field label="Notes" wide>
                     <textarea rows={2} value={day.notes} onChange={setD("notes")} />
                   </Field>

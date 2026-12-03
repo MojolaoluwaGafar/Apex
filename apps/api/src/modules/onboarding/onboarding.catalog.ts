@@ -90,7 +90,7 @@ export const ASPECTS: Aspect[] = [
     color: "#7c3aed",
     builtin: "recovery",
     features: [
-      built("Daily wellness log", "Sleep, body weight, water, calories and mood, once a day."),
+      built("Daily wellness log", "Sleep, body weight, water and mood, once a day."),
       built("Sleep insights", "How your sleep lines up with mood, football and coding."),
       planned("Wearable sleep sync", "Import sleep from your watch or ring."),
     ],
@@ -172,7 +172,7 @@ export const ASPECTS: Aspect[] = [
   fromTemplate("writing", "Writing", "Words written and journaling.", "writing", [...areaEngine("words and journaling"), learnTab]),
   fromTemplate("career", "Career & study", "Deep work and study time.", "career", [...areaEngine("deep work and study time"), learnTab]),
   fromTemplate("relationships", "Relationships", "Time with the people who matter.", "relationships", [...areaEngine("quality time and check-ins"), planned("Reminders to reach out", "A nudge when you haven't talked to someone in a while.")]),
-  fromTemplate("nutrition", "Nutrition", "Meals, fruit and veg, water.", "nutrition", [...areaEngine("meals and water"), planned("Meal log", "What you ate, with photos.")]),
+  fromTemplate("nutrition", "Nutrition", "Calories, meals, fruit and veg, water.", "nutrition", [...areaEngine("meals and water"), planned("Meal log", "What you ate, with photos.")]),
   fromTemplate("creativity", "Creativity", "Making things for the joy of it.", "creativity", [...areaEngine("creative time"), learnTab]),
 ];
 

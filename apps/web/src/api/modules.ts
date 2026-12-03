@@ -119,7 +119,6 @@ export type WellnessInput = {
   sleepHours?: number;
   weightKg?: number;
   waterL?: number;
-  calories?: number;
   mood?: number;
   notes?: string;
 };
@@ -128,7 +127,6 @@ export type WellnessLog = Owned & {
   sleepHours: number | null;
   weightKg: number | null;
   waterL: number | null;
-  calories: number | null;
   mood: number | null;
   notes: string | null;
 };

@@ -83,7 +83,7 @@ Body: `date`, `distanceKm` (> 0), `durationSec` (int > 0), `effort?` (1–10), `
 ## Recovery
 
 **`/recovery/wellness` (range).** One log per day.
-- `POST` creates or updates the log for `date`. Body: `date`, plus optional `sleepHours`, `weightKg`, `waterL`, `calories`, `mood` (1–5), `notes`.
+- `POST` creates or updates the log for `date`. Body: `date`, plus optional `sleepHours`, `weightKg`, `waterL`, `mood` (1–5), `notes`.
 - `PATCH /:id` and `DELETE /:id` work as standard CRUD.
 - `GET /recovery/wellness/stats` returns `{ last7Days: { avgSleepHours, avgWaterL, avgMood, daysLogged }, latestWeight }`.
 

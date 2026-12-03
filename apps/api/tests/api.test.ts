@@ -130,6 +130,25 @@ describe("recovery", () => {
     expect(logs.body.data[0]).toMatchObject({ sleepHours: 6, mood: 4 });
   });
 
+  it("keeps calories out of the wellness log; the Nutrition area tracks them (D24)", async () => {
+    const user = await createUser("Eater");
+    const day = await api().post("/api/v1/recovery/wellness").set(user.auth).send({ date: isoDay(), sleepHours: 7, calories: 2400 }).expect(200);
+    expect(day.body.data.sleepHours).toBe(7);
+    expect(day.body.data).not.toHaveProperty("calories");
+
+    const area = (
+      await api().post("/api/v1/areas").set(user.auth).send({ templateKey: "nutrition", name: "Nutrition", icon: "leaf", color: "#65a30d" }).expect(201)
+    ).body.data;
+    const metrics = area.metrics.map((m: { name: string; unit: string | null }) => [m.name, m.unit]);
+    expect(metrics.at(-1)).toEqual(["Calories", "kcal"]);
+    const calories = area.metrics.at(-1);
+    for (const value of [800, 1200]) {
+      await api().post("/api/v1/entries").set(user.auth).send({ metricId: calories.id, date: isoDay(), value }).expect(201);
+    }
+    const stats = await api().get(`/api/v1/areas/${area.id}/stats`).set(user.auth).expect(200);
+    expect(stats.body.data.metrics.find((m: { metricId: string }) => m.metricId === calories.id).today).toBe(2000);
+  });
+
   it("logs workouts", async () => {
     await api()
       .post("/api/v1/recovery/workouts")
