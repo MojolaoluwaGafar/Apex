@@ -49,7 +49,7 @@ export function InsightsPage() {
         {coach.data && <RecommendationList items={coach.data.recommendations} resolved={coach.data.resolved} />}
         {coach.data?.recommendations.length === 0 && coach.data.resolved.length === 0 && <Empty>Nothing to flag right now. Keep logging.</Empty>}
 
-        {coach.data && (
+        {coach.data?.claudeAvailable && (
           <div style={{ borderTop: `1px solid ${colors.hairline}`, paddingTop: 12 }}>
             <CoachThread claudeAvailable={coach.data.claudeAvailable} />
           </div>

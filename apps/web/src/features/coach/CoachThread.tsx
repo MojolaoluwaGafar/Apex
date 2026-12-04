@@ -35,14 +35,8 @@ export function CoachThread({ claudeAvailable }: { claudeAvailable: boolean }) {
   const messages = local ?? thread.data?.messages ?? [];
   const last = messages.at(-1);
 
-  if (!claudeAvailable) {
-    return (
-      <div className="stat-hint">
-        Want written advice from Claude too? Add <code>ANTHROPIC_API_KEY</code> to <code>apps/api/.env</code> and restart the API.
-      </div>
-    );
-  }
-  if (!token) return null;
+  // Without a key on the server the coach is rule-based only; users don't need setup steps.
+  if (!claudeAvailable || !token) return null;
 
   const send = async (text: string | null) => {
     setPending(text ?? "What should I focus on next?");
@@ -107,7 +101,7 @@ export function CoachThread({ claudeAvailable }: { claudeAvailable: boolean }) {
             Start fresh
           </button>
         )}
-        <span className="stat-hint">Sends a summary of your stats and this conversation to Claude. Uses API credits.</span>
+        {messages.length === 0 && <span className="stat-hint">Claude sees a summary of your stats, not your raw entries.</span>}
       </div>
       {thread.error && <ErrorText>{thread.error}</ErrorText>}
       {error && <ErrorText>{error}</ErrorText>}
